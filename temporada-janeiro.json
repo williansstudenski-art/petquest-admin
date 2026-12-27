@@ -60,8 +60,8 @@
       {
         "id": "search",
         "title": "Caça-palavras",
-        "path": "arcade/2027-01/search.html",
-        "sha256": "0dbdc5d4cdea3dcbec2436e83cf84cbd4458861d676ceacd1a1b76861c022e22",
+        "path": "arcade/2027-01/search-v2.html",
+        "sha256": "d6cb77ee74fbace30940295aa3ccf3bbf5324befe34cd3a1d68b33969b0a7f9d",
         "release": "2027-01-01",
         "goal": 5,
         "reward": "item_medal",
@@ -71,8 +71,8 @@
       {
         "id": "sequence",
         "title": "Sequência numérica",
-        "path": "arcade/2027-01/sequence.html",
-        "sha256": "653e934b54bc2e2acff6ab2436ac0979980f42f740eed57e7f245e52e02c9654",
+        "path": "arcade/2027-01/sequence-v2.html",
+        "sha256": "dc13f8e241ff5e2bbd9dcc4049de1b356073184734c4ec16eb00e46d5bd256ea",
         "release": "2027-01-01",
         "goal": 5,
         "reward": "item_scarf",
