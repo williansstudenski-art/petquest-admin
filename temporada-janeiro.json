@@ -1,0 +1,96 @@
+{
+  "title": "Uma nova aventura",
+  "skills": [
+    {
+      "id": "energia_contagiante",
+      "title": "Energia contagiante",
+      "hint": "Experimente brincar antes de uma missão.",
+      "personality": "Brincalhão",
+      "stat": "happy",
+      "threshold": 85,
+      "action": "play",
+      "items": [],
+      "firstDay": false,
+      "percent": 10
+    },
+    {
+      "id": "amizade",
+      "title": "Amizade verdadeira",
+      "hint": "Um carinho a mais pode ajudar.",
+      "personality": "Carinhoso",
+      "stat": "happy",
+      "threshold": 90,
+      "action": "",
+      "items": [],
+      "firstDay": false,
+      "percent": 15
+    },
+    {
+      "id": "explorador",
+      "title": "Espírito aventureiro",
+      "hint": "Descanse antes de explorar.",
+      "personality": "Aventureiro",
+      "stat": "energy",
+      "threshold": 90,
+      "action": "",
+      "items": [],
+      "firstDay": false,
+      "percent": 15
+    },
+    {
+      "id": "lenco_primeiro_dia",
+      "title": "Um novo visual",
+      "hint": "Experimente o lenço do explorador assim que ganhar.",
+      "personality": "Estiloso",
+      "stat": "",
+      "threshold": 0,
+      "action": "",
+      "items": [
+        "item_scarf"
+      ],
+      "firstDay": true,
+      "percent": 20
+    }
+  ],
+  "arcade": {
+    "schema": 1,
+    "month": "2027-01",
+    "title": "Uma nova aventura",
+    "games": [
+      {
+        "id": "search",
+        "title": "Caça-palavras",
+        "path": "arcade/2027-01/search.html",
+        "sha256": "0dbdc5d4cdea3dcbec2436e83cf84cbd4458861d676ceacd1a1b76861c022e22",
+        "release": "2027-01-01",
+        "goal": 5,
+        "reward": "item_medal",
+        "coins": 5,
+        "xp": 5
+      },
+      {
+        "id": "sequence",
+        "title": "Sequência numérica",
+        "path": "arcade/2027-01/sequence.html",
+        "sha256": "653e934b54bc2e2acff6ab2436ac0979980f42f740eed57e7f245e52e02c9654",
+        "release": "2027-01-01",
+        "goal": 5,
+        "reward": "item_scarf",
+        "coins": 5,
+        "xp": 5
+      }
+    ]
+  },
+  "boosts": [
+    {
+      "item": "item_medal",
+      "stat": "happy",
+      "amount": 10
+    },
+    {
+      "item": "item_scarf",
+      "stat": "energy",
+      "amount": 15
+    }
+  ]
+}

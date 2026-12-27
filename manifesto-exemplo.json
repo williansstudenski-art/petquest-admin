@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "month": "2027-01",
+  "title": "Uma nova aventura",
+  "games": [
+    {
+      "id": "search",
+      "title": "Caça-palavras",
+      "path": "arcade/2027-01/search.html",
+      "sha256": "0dbdc5d4cdea3dcbec2436e83cf84cbd4458861d676ceacd1a1b76861c022e22",
+      "release": "2027-01-01",
+      "goal": 5,
+      "reward": "item_medal",
+      "coins": 5,
+      "xp": 5
+    },
+    {
+      "id": "sequence",
+      "title": "Sequência numérica",
+      "path": "arcade/2027-01/sequence.html",
+      "sha256": "653e934b54bc2e2acff6ab2436ac0979980f42f740eed57e7f245e52e02c9654",
+      "release": "2027-01-01",
+      "goal": 5,
+      "reward": "item_scarf",
+      "coins": 5,
+      "xp": 5
+    }
+  ]
+}
