@@ -1,0 +1,246 @@
+[
+  {
+    "id": "bow",
+    "nome": "Laço de morango",
+    "preco": 15,
+    "raridade": "Comum",
+    "grupo": "fixo",
+    "tipo": "acessorio",
+    "acao": null,
+    "consumivel": false,
+    "efeito": {},
+    "encaixe": null,
+    "arquivo": "imagens/bow.png",
+    "arte_no_patch": false
+  },
+  {
+    "id": "cap",
+    "nome": "Boné do explorador",
+    "preco": 30,
+    "raridade": "Comum",
+    "grupo": "fixo",
+    "tipo": "acessorio",
+    "acao": null,
+    "consumivel": false,
+    "efeito": {},
+    "encaixe": null,
+    "arquivo": "imagens/cap.png",
+    "arte_no_patch": false
+  },
+  {
+    "id": "crown",
+    "nome": "Coroa de estrelas",
+    "preco": 60,
+    "raridade": "Raro",
+    "grupo": "fixo",
+    "tipo": "acessorio",
+    "acao": null,
+    "consumivel": false,
+    "efeito": {},
+    "encaixe": null,
+    "arquivo": "imagens/crown.png",
+    "arte_no_patch": false
+  },
+  {
+    "id": "item_ball",
+    "nome": "Bolinha de brincar",
+    "preco": 30,
+    "raridade": "Comum",
+    "grupo": "fixo",
+    "tipo": "reutilizavel",
+    "acao": "play",
+    "consumivel": false,
+    "efeito": {
+      "happy": 25
+    },
+    "encaixe": null,
+    "arquivo": "imagens/item_ball.png",
+    "arte_no_patch": true
+  },
+  {
+    "id": "food",
+    "nome": "Porção de comida",
+    "preco": 30,
+    "raridade": "Comum",
+    "grupo": "fixo",
+    "tipo": "consumivel",
+    "acao": "feed",
+    "consumivel": true,
+    "efeito": {
+      "satiety": 20,
+      "energy": 5,
+      "xp": 10
+    },
+    "encaixe": null,
+    "arquivo": "imagens/food.png",
+    "arte_no_patch": true
+  },
+  {
+    "id": "energy_food",
+    "nome": "Lanche energético",
+    "preco": 50,
+    "raridade": "Incomum",
+    "grupo": "fixo",
+    "tipo": "consumivel",
+    "acao": "energyMeal",
+    "consumivel": true,
+    "efeito": {
+      "energy": 30,
+      "satiety": 10
+    },
+    "encaixe": null,
+    "arquivo": "imagens/energy_food.png",
+    "arte_no_patch": true
+  },
+  {
+    "id": "item_escova_carinho",
+    "nome": "Escova de carinho",
+    "preco": 20,
+    "raridade": "Comum",
+    "grupo": "fixo",
+    "tipo": "reutilizavel",
+    "acao": "love",
+    "consumivel": false,
+    "efeito": {
+      "happy": 20
+    },
+    "encaixe": null,
+    "arquivo": "imagens/item_escova_carinho.png",
+    "arte_no_patch": true
+  },
+  {
+    "id": "item_almofada_fofinha",
+    "nome": "Almofada fofinha",
+    "preco": 25,
+    "raridade": "Comum",
+    "grupo": "fixo",
+    "tipo": "reutilizavel",
+    "acao": "rest",
+    "consumivel": false,
+    "efeito": {
+      "energy": 20
+    },
+    "encaixe": null,
+    "arquivo": "imagens/item_almofada_fofinha.png",
+    "arte_no_patch": true
+  },
+  {
+    "id": "item_esponja_banho",
+    "nome": "Esponja de banho",
+    "preco": 20,
+    "raridade": "Comum",
+    "grupo": "fixo",
+    "tipo": "reutilizavel",
+    "acao": "clean",
+    "consumivel": false,
+    "efeito": {
+      "hygiene": 20
+    },
+    "encaixe": null,
+    "arquivo": "imagens/item_esponja_banho.png",
+    "arte_no_patch": true
+  },
+  {
+    "id": "item_chapeu_tropical",
+    "nome": "Chapéu de palha tropical",
+    "preco": 45,
+    "raridade": "Incomum",
+    "grupo": "sazonal",
+    "tipo": "acessorio",
+    "acao": null,
+    "consumivel": false,
+    "efeito": {},
+    "encaixe": "head",
+    "arquivo": "imagens/item_chapeu_tropical.png",
+    "arte_no_patch": true
+  },
+  {
+    "id": "item_oculos_sol",
+    "nome": "Óculos Sol Radiante",
+    "preco": 40,
+    "raridade": "Incomum",
+    "grupo": "sazonal",
+    "tipo": "acessorio",
+    "acao": null,
+    "consumivel": false,
+    "efeito": {},
+    "encaixe": "eyes",
+    "arquivo": "imagens/item_oculos_sol.png",
+    "arte_no_patch": true
+  },
+  {
+    "id": "item_colar_conchas",
+    "nome": "Colar de conchas encantadas",
+    "preco": 65,
+    "raridade": "Raro",
+    "grupo": "sazonal",
+    "tipo": "acessorio",
+    "acao": null,
+    "consumivel": false,
+    "efeito": {},
+    "encaixe": "neck",
+    "arquivo": "imagens/item_colar_conchas.png",
+    "arte_no_patch": true
+  },
+  {
+    "id": "item_balde_praia",
+    "nome": "Balde do pequeno aventureiro",
+    "preco": 35,
+    "raridade": "Comum",
+    "grupo": "sazonal",
+    "tipo": "reutilizavel",
+    "acao": "play",
+    "consumivel": false,
+    "efeito": {
+      "happy": 25
+    },
+    "encaixe": null,
+    "arquivo": "imagens/item_balde_praia.png",
+    "arte_no_patch": true
+  },
+  {
+    "id": "item_agua_coco",
+    "nome": "Água de coco refrescante",
+    "preco": 15,
+    "raridade": "Comum",
+    "grupo": "sazonal",
+    "tipo": "consumivel",
+    "acao": "energyMeal",
+    "consumivel": true,
+    "efeito": {
+      "energy": 20,
+      "satiety": 10
+    },
+    "encaixe": null,
+    "arquivo": "imagens/item_agua_coco.png",
+    "arte_no_patch": true
+  },
+  {
+    "id": "item_medal_sol",
+    "nome": "Medalha do Sol Dourado",
+    "preco": 0,
+    "raridade": "Épico",
+    "grupo": "premio",
+    "tipo": "acessorio",
+    "acao": null,
+    "consumivel": false,
+    "efeito": {},
+    "encaixe": "body",
+    "arquivo": "imagens/item_medal_sol.png",
+    "arte_no_patch": true
+  },
+  {
+    "id": "item_prancha_mares",
+    "nome": "Prancha Mestre das Marés",
+    "preco": 0,
+    "raridade": "Épico",
+    "grupo": "premio",
+    "tipo": "acessorio",
+    "acao": null,
+    "consumivel": false,
+    "efeito": {},
+    "encaixe": "floor",
+    "arquivo": "imagens/item_prancha_mares.png",
+    "arte_no_patch": true
+  }
+]

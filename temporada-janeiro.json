@@ -1,81 +1,130 @@
 {
-  "title": "Uma nova aventura",
+  "title": "Aventura de Verão",
   "skills": [
     {
-      "id": "energia_contagiante",
-      "title": "Energia contagiante",
-      "hint": "Experimente brincar antes de uma missão.",
-      "personality": "Brincalhão",
-      "stat": "happy",
-      "threshold": 85,
-      "action": "play",
-      "items": [],
+      "id": "sol_na_medida",
+      "title": "Sol na medida",
+      "hint": "Um chapéu pode deixar sua aventura ainda melhor.",
+      "personality": "",
+      "stat": "energy",
+      "threshold": 90,
+      "action": "",
+      "items": [
+        "item_chapeu_tropical"
+      ],
       "firstDay": false,
       "percent": 10
     },
     {
-      "id": "amizade",
-      "title": "Amizade verdadeira",
-      "hint": "Um carinho a mais pode ajudar.",
-      "personality": "Carinhoso",
+      "id": "olhar_de_verao",
+      "title": "Olhar de verão",
+      "hint": "Que tal enxergar o verão por outras lentes?",
+      "personality": "",
+      "stat": "happy",
+      "threshold": 85,
+      "action": "",
+      "items": [
+        "item_oculos_sol"
+      ],
+      "firstDay": false,
+      "percent": 10
+    },
+    {
+      "id": "castelo_alegria",
+      "title": "Castelo da alegria",
+      "hint": "Grandes aventuras começam com um pouquinho de areia.",
+      "personality": "",
       "stat": "happy",
       "threshold": 90,
-      "action": "",
-      "items": [],
+      "action": "play",
+      "items": [
+        "item_balde_praia"
+      ],
+      "firstDay": false,
+      "percent": 10
+    },
+    {
+      "id": "mare_tranquila",
+      "title": "Maré tranquila",
+      "hint": "As conchas guardam segredos que só aparecem quando descansamos.",
+      "personality": "",
+      "stat": "energy",
+      "threshold": 90,
+      "action": "rest",
+      "items": [
+        "item_colar_conchas"
+      ],
       "firstDay": false,
       "percent": 15
     },
     {
-      "id": "explorador",
-      "title": "Espírito aventureiro",
-      "hint": "Descanse antes de explorar.",
+      "id": "brilho_sol",
+      "title": "Brilho do sol",
+      "hint": "Os pets curiosos descobrem o verdadeiro brilho do sol.",
+      "personality": "Curioso",
+      "stat": "happy",
+      "threshold": 85,
+      "action": "",
+      "items": [
+        "item_medal_sol"
+      ],
+      "firstDay": false,
+      "percent": 15
+    },
+    {
+      "id": "mestre_ondas",
+      "title": "Mestre das ondas",
+      "hint": "Um aventureiro cheio de energia está pronto para grandes ondas.",
       "personality": "Aventureiro",
       "stat": "energy",
       "threshold": 90,
       "action": "",
-      "items": [],
+      "items": [
+        "item_prancha_mares"
+      ],
       "firstDay": false,
       "percent": 15
     },
     {
-      "id": "lenco_primeiro_dia",
-      "title": "Um novo visual",
-      "hint": "Experimente o lenço do explorador assim que ganhar.",
-      "personality": "Estiloso",
-      "stat": "",
-      "threshold": 0,
+      "id": "guardiao_verao",
+      "title": "Guardião do verão",
+      "hint": "Quando o sol encontra o mar, algo especial acontece.",
+      "personality": "",
+      "stat": "happy",
+      "threshold": 90,
       "action": "",
       "items": [
-        "item_scarf"
+        "item_medal_sol",
+        "item_prancha_mares"
       ],
-      "firstDay": true,
+      "firstDay": false,
       "percent": 20
     }
   ],
   "arcade": {
     "schema": 1,
     "month": "2027-01",
-    "title": "Uma nova aventura",
+    "title": "Aventura de Verão",
     "games": [
       {
         "id": "search",
-        "title": "Caça-palavras",
-        "path": "arcade/2027-01/search-v2.html",
-        "sha256": "d6cb77ee74fbace30940295aa3ccf3bbf5324befe34cd3a1d68b33969b0a7f9d",
+        "title": "Caça-palavras da Praia",
+        "path": "arcade/2027-01/search-verao.html",
+        "sha256": "94b4b5ca0388ce214505e44fba63d2df850066fb2f17019bdc9424a673b4facd",
         "release": "2027-01-01",
         "goal": 10,
-        "reward": "item_medal",
+        "reward": "item_medal_sol",
         "coins": 5,
         "xp": 5
       },
       {
         "id": "sequence",
-        "title": "Sequência numérica",
-        "path": "arcade/2027-01/sequence-v2.html",
-        "sha256": "dc13f8e241ff5e2bbd9dcc4049de1b356073184734c4ec16eb00e46d5bd256ea",
+        "title": "Desafio das Sequências do Verão",
+        "path": "arcade/2027-01/sequence-verao.html",
+        "sha256": "6b3767faa9ce637b83ab19bdc62e66f2b8b463a63e4f91ec0f102d58c354c41b",
         "release": "2027-01-01",
         "goal": 10,
-        "reward": "item_scarf",
+        "reward": "item_prancha_mares",
         "coins": 5,
         "xp": 5
       }
@@ -83,38 +132,68 @@
   },
   "boosts": [
     {
-      "item": "item_medal",
+      "item": "item_chapeu_tropical",
+      "stat": "energy",
+      "amount": 10
+    },
+    {
+      "item": "item_oculos_sol",
       "stat": "happy",
       "amount": 10
     },
     {
-      "item": "item_scarf",
-      "stat": "energy",
+      "item": "item_colar_conchas",
+      "stat": "happy",
       "amount": 15
+    },
+    {
+      "item": "item_medal_sol",
+      "stat": "happy",
+      "amount": 20
+    },
+    {
+      "item": "item_prancha_mares",
+      "stat": "energy",
+      "amount": 20
     }
   ],
   "hintsEnabled": true,
   "hintEvery": 1,
   "hints": [
     {
-      "id": "energia_contagiante",
-      "text": "Experimente brincar antes de uma missão.",
-      "skill": "energia_contagiante"
+      "id": "sol_na_medida",
+      "text": "Um chapéu pode deixar sua aventura ainda melhor.",
+      "skill": "sol_na_medida"
     },
     {
-      "id": "amizade",
-      "text": "Um carinho a mais pode ajudar.",
-      "skill": "amizade"
+      "id": "olhar_de_verao",
+      "text": "Que tal enxergar o verão por outras lentes?",
+      "skill": "olhar_de_verao"
     },
     {
-      "id": "explorador",
-      "text": "Descanse antes de explorar.",
-      "skill": "explorador"
+      "id": "castelo_alegria",
+      "text": "Grandes aventuras começam com um pouquinho de areia.",
+      "skill": "castelo_alegria"
     },
     {
-      "id": "lenco_primeiro_dia",
-      "text": "Experimente o lenço do explorador assim que ganhar.",
-      "skill": "lenco_primeiro_dia"
+      "id": "mare_tranquila",
+      "text": "As conchas guardam segredos que só aparecem quando descansamos.",
+      "skill": "mare_tranquila"
+    },
+    {
+      "id": "brilho_sol",
+      "text": "Os pets curiosos descobrem o verdadeiro brilho do sol.",
+      "skill": "brilho_sol"
+    },
+    {
+      "id": "mestre_ondas",
+      "text": "Um aventureiro cheio de energia está pronto para grandes ondas.",
+      "skill": "mestre_ondas"
+    },
+    {
+      "id": "guardiao_verao",
+      "text": "Quando o sol encontra o mar, algo especial acontece.",
+      "skill": "guardiao_verao"
     }
   ]
 }

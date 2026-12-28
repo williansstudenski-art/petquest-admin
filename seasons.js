@@ -11,7 +11,7 @@ const itemOptions=()=>['',...Object.keys(game.labels)];
 const itemNames=()=>['Nenhum',...Object.values(game.labels)];
 const seasonMonth=()=>monthOf(dayNow());
 const monthLabel=m=>new Date(m+'-02T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
-function seasonChanged(){return !!seasonWork&&(JSON.stringify(seasonWork.data)!==JSON.stringify(seasonWork.original)||diff('game').length>0);}
+function seasonChanged(){return !!seasonWork&&(JSON.stringify(seasonWork.data)!==JSON.stringify(seasonWork.original)||diff('game').length>0||!!seasonWork.pendingJourney);}
 function seasonRemember(){
  if(!seasonWork||!$('#season-title'))return;
  seasonWork.data.title=val('season-title');
@@ -56,6 +56,7 @@ function seasonHome(){
  const counts={items:seasonItems().length,skills:d.skills.length,hints:d.hints.length,boosts:d.boosts.length,arcade:d.arcade?.games?.length||0};
  let html='<div class="row spread"><div><h1>📅 Temporadas</h1><p class=sub>Um assunto de cada vez, do conteúdo à publicação.</p></div><span id=season-status class=badge>'+seasonStatus()+'</span></div>';
  html+='<section class="card season-overview"><div class=row>'+input('Mês','season-pick',w.month,'month')+sb('Abrir mês','open-month')+'</div>'+input('Nome da temporada','season-title',d.title)+'<small>Período: '+esc(monthLabel(w.month))+'. Descobertas e bônus temporários valem durante esse mês; os itens adquiridos continuam no perfil.</small></section>';
+ if(w.month==='2027-01')html+='<section class="card"><img class="summer-banner" src="conteudo/2027-01/banner-verao.png" alt="Praia e verão, identidade da Aventura de Verão"><h2>Aventura de Verão</h2><p>Pacote aprovado: itens fixos, itens de janeiro, sete descobertas, dicas, dois minijogos e a coleção de seis itens.</p><button type=button data-summer=load>Carregar pacote aprovado de janeiro</button><small>Mescla o conteúdo no rascunho. A publicação será feita na revisão abaixo.</small></section>';
  html+='<div class=season-grid>'+seasonSections.map(([key,icon,title,help])=>'<button class="season-tile '+(key===seasonSection?'selected':'')+'" type=button data-season="section" data-index="'+key+'" aria-expanded="'+(key===seasonSection)+'" aria-controls=season-content><span class=season-tile-icon aria-hidden=true>'+icon+'</span><strong>'+title+'</strong><small>'+help+'</small><span class=badge>'+counts[key]+' '+(counts[key]===1?'cadastrado':'cadastrados')+'</span></button>').join('')+'</div>';
  html+='<section id=season-content>';
  if(seasonSection){const def=seasonSections.find(x=>x[0]===seasonSection);html+='<div class="card season-detail"><h2>'+def[1]+' '+def[2]+'</h2><p>'+def[3]+'</p>'+seasonContent(seasonSection,d)+'</div>';}
@@ -105,15 +106,17 @@ function seasonContent(key,d){
 function seasonBack(){setTimeout(()=>{if(seasonActive)seasonHome();},0);}
 function seasonExport(){
  seasonRemember();const a=document.createElement('a');a.download='PetQuest-temporada-'+seasonWork.month+'.json';
- a.href=URL.createObjectURL(new Blob([JSON.stringify({month:seasonWork.month,season:seasonWork.data,catalog:game},null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({month:seasonWork.month,season:seasonWork.data,catalog:game,...(seasonWork.pendingJourney?{journey:[{id:seasonWork.pendingJourney.id,...seasonWork.pendingJourney.data}]}:{})},null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
 }
 function seasonReview(){
  seasonRemember();const w=seasonWork;check(w&&w.s===session,'Reabra a temporada.');validate(game);validateSeason(w.data,w.month);
  const d=w.data,old=w.original;
+ if(w.pendingJourney)journeyValidate(w.pendingJourney.id,w.pendingJourney.data);
  const parts=[['Nome',d.title,old.title],['Descobertas',d.skills,old.skills],['Dicas',d.hints,old.hints],['Distribuição de dicas',{enabled:d.hintsEnabled,every:d.hintEvery},{enabled:old.hintsEnabled,every:old.hintEvery}],['Bônus dos acessórios',d.boosts,old.boosts],['Minijogos',d.arcade,old.arcade]];
  const changes=parts.filter(x=>JSON.stringify(x[1])!==JSON.stringify(x[2])).map(x=>x[0]);
  const cat=diff('game');
  let h='<p><strong>'+esc(d.title)+'</strong> · '+esc(monthLabel(w.month))+'</p><ul><li>'+d.skills.length+' descobertas</li><li>'+d.hints.length+' dicas · '+(d.hintsEnabled?'uma a cada '+d.hintEvery+' missões confirmadas':'distribuição desativada')+'</li><li>'+d.boosts.length+' bônus de acessórios</li><li>'+(d.arcade?.games?.length||0)+' minijogos</li></ul>';
+ if(w.pendingJourney)h+='<p>Coleção Aventura de Verão: seis itens, celebração única, sem moedas, XP ou tempo de tela adicional.</p>';
  h+='<h3>Alterações desta publicação</h3><p>'+esc(changes.length?changes.join(', '):w.doc.fields?'Sem mudanças na configuração da temporada.':'Criação da temporada.')+'</p>';
  if(cat.length){
   const names={itemMeta:'Regras dos itens',placements:'Encaixes',labels:'Nomes',prices:'Preços',images:'Imagens',animals:'Pets',ideas:'Missões',prizes:'Prêmios',bonus:'XP da comida',words:'Palavras dos jogos',phrases:'Frases',searchOffset:'Dificuldade do caça-palavras',sequenceOffset:'Dificuldade da sequência'};
@@ -125,10 +128,17 @@ function seasonReview(){
   if(!w.s){seasonExport();note('Rascunho exportado.');return;}
   for(const g of d.arcade?.games||[])await verifySeasonGame(g);
   const catOld=times.game?{updateTime:times.game}:null;
-  const result=await commit(w.s,[writeDoc(w.s,'public/game',game,catOld),writeDoc(w.s,'seasons/'+w.month,d,w.doc)]);
+  const writes=[writeDoc(w.s,'public/game',game,catOld),writeDoc(w.s,'seasons/'+w.month,d,w.doc)];
+  if(w.pendingJourney)writes.push(writeDoc(w.s,'journey/'+w.pendingJourney.id,w.pendingJourney.data,w.pendingJourney.doc));
+  const result=await commit(w.s,writes);
   times.game=result.writeResults[0].updateTime;baseline.game=clone(game);
   w.doc={fields:encode(d).mapValue.fields,updateTime:result.writeResults[1].updateTime};w.original=clone(d);
-  note('Temporada e catálogo publicados.');
+  if(w.pendingJourney){
+   const x=w.pendingJourney;x.doc={name:'projects/'+w.s.project+'/databases/(default)/documents/journey/'+x.id,updateTime:result.writeResults[2].updateTime};
+   if(journeyWork?.s===w.s)for(const list of [journeyWork.rows,journeyWork.original]){const i=list.findIndex(y=>y.id===x.id);if(i<0)list.push(clone(x));else list[i]=clone(x);}
+   w.pendingJourney=null;
+  }
+  note('Temporada, catálogo e coleção publicados.');
  });
 }
 function seasonSkill(i){

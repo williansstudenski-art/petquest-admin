@@ -1,37 +1,31 @@
-PETQUEST ADMIN 1.5.1 — compatível com Android 0.7.2.1
+PETQUEST ADMIN 1.6 — Android 0.7.3 (código 72)
 
-ATUALIZAÇÃO DO PAINEL
-Publique o conteúdo deste ZIP na raiz do mesmo repositório petquest-admin,
-preservando os jogos e arquivos de conteúdo existentes.
-Inclua index.html, seasons.js, seasons.css, hint-credits.js e arcade/.
-Não remova pastas de jogos que você tenha acrescentado ao site.
-Recarregue com Ctrl+F5 e confira Admin 1.5.1 na lateral.
-Esta entrega não publica arquivos automaticamente.
+Publique todo o conteúdo deste diretório na raiz do repositório petquest-admin,
+preservando outros arquivos já existentes. Inclua index.html, seasons.js,
+seasons.css, hint-credits.js, journey.js, summer.js, visual/, conteudo/ e arcade/.
+Recarregue com Ctrl+F5. O painel não é publicado automaticamente.
 
-TEMPORADAS
-1. Abra o menu Temporadas (ícone de calendário).
-2. Escolha o mês e clique em Abrir mês.
-3. Informe o nome. Abra um cartão por vez:
-   - Itens da temporada: imagem, aquisição, raridade e uso.
-   - Descobertas e combinações: condições simultâneas e bônus.
-   - Dicas: textos, ordem e frequência de liberação.
-   - Bônus dos acessórios: benefícios temporários enquanto equipado.
-   - Minijogos e presentes: conteúdo, metas e recompensas.
-4. Guarde cada edição no rascunho. Ainda não será enviada ao aplicativo.
-5. Para minijogos, escolha Usar jogo existente ou Criar com modelo.
-   Gerar ou selecionar o HTML não publica esse arquivo. Coloque-o no site
-   no caminho indicado antes de publicar a temporada.
-6. Use Revisar e publicar. Confira o mês, as mudanças e as alterações
-   pendentes do catálogo geral incluídas na mesma operação.
+TEMPORADA APROVADA
+Temporadas > janeiro/2027 > Abrir mês > Carregar pacote aprovado de janeiro.
+O carregamento mescla apenas as entradas do pacote com o catálogo atual,
+preservando demais itens, pets, missões, prêmios, frases e XP da comida.
+O botão prepara um rascunho; a revisão publica catálogo, temporada e coleção
+na mesma operação. Se houve alteração concorrente no servidor, a publicação
+é recusada e o rascunho permanece. Recarregue e revise os dados atualizados.
+A exportação inclui o catálogo completo, a temporada e a coleção pendente.
 
-O rascunho permanece nesta aba enquanto ela estiver aberta. Exporte uma
-cópia para guardar os dados antes de fechar ou recarregar. A exportação
-é uma cópia JSON; não substitui a publicação e não há importação de
-temporada nesta versão. A demonstração permite criar e exportar sem login.
+CONTEÚDO
+16 artes; itens fixos e sazonais; sete descobertas e dicas; cinco bônus de
+acessórios; dois minijogos de verão. Cada minijogo requer dez dias aprovados,
+não necessariamente consecutivos: 5 moedas e 5 XP por conclusão diária.
+Medalha do Sol Dourado e Prancha Mestre das Marés são exclusivas de conquista.
+A coleção de seis itens gera apenas uma celebração, sem ganhos extras.
+Os itens continuam no inventário após janeiro. Bônus temporários encerram.
 
-Campos técnicos ficam em seções recolhidas. O presente de minijogo mostra
-somente itens exclusivos de conquista. Itens reutilizáveis não dão XP
-por uso; o campo XP aparece apenas em consumíveis.
+INDICADORES
+Acima de 70%: no dia seguinte volta para 70%.
+Em 70% ou abaixo: no dia seguinte perde dez pontos, com mínimo de 25%.
+O painel calcula os mesmos valores do Android na confirmação de missões.
 
-As regras do Cloud Firestore são as mesmas da versão 0.7.2.
-Os testes desta entrega estão em notas-de-versao no pacote completo.
+Use as novas regras firestore.rules do pacote Android 0.7.3.
+Publicação remota e testes em aparelho ainda não foram realizados.

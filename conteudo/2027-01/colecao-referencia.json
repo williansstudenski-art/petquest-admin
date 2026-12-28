@@ -1,0 +1,8 @@
+{
+  "observacao": "Referência de conteúdo para integração na 0.7.3; não publicar diretamente no Cloud Firestore.",
+  "id": "aventura_verao_2027_01",
+  "titulo": "Aventura de Verão",
+  "temporada": "2027-01",
+  "itens": ["item_chapeu_tropical", "item_oculos_sol", "item_colar_conchas", "item_balde_praia", "item_medal_sol", "item_prancha_mares"],
+  "recompensa": "Celebração visual única, sem XP, moedas, prêmio financeiro ou tempo de tela adicional"
+}
