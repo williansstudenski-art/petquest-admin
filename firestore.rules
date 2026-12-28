@@ -49,6 +49,8 @@ service cloud.firestore {
   }
 
   match /seasons/{month} {
+   // Catalog maintenance may enumerate seasons to remove references to test items.
+   allow list: if editor();
    allow get: if month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$');
    allow create, update: if editor() && month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
     && request.resource.data.keys().hasOnly(['title','skills','arcade','boosts','hints','hintsEnabled','hintEvery'])

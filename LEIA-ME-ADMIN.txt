@@ -1,106 +1,60 @@
-PETQUEST 0.7.3.2 (código 74) / ADMIN 1.6.2 — 28/12/2026
+PETQUEST ADMIN 1.6.3 — compatível com Android 0.7.3.2
+28/12/2026
 
-ATUALIZAÇÃO DESTA ENTREGA
+CORREÇÃO DA CONCLUSÃO DO REINÍCIO
+Foi reproduzido no emulador um PERMISSION_DENIED na etapa final quando o
+perfil contém campos adicionais além do nome. A versão anterior substituía
+o documento por {name}, tentando apagar esses outros campos. As regras
+recusavam essa substituição, mesmo após o progresso já ter sido removido.
+A conclusão agora remove somente o campo deleting, com máscara de atualização
+e verificação da versão. Nome e outros campos de cadastro são preservados.
+A estrutura real da conta do usuário não foi acessada nesta execução.
 
-LOGIN DO RESPONSÁVEL NO ANDROID
-A captura de tela mostra falha na autenticação antes de abrir a família.
-O aviso antigo reunia falhas diferentes em uma mensagem genérica. Isso não
-permite afirmar que a senha está errada nem que as regras Firestore causaram
-esse erro de login.
-- O erro agora fica visível na própria tela, com orientação para conexão,
-  credenciais recusadas, conta desativada, limite de tentativas ou configuração
-  Firebase rejeitada. Outros códigos de autenticação aparecem para diagnóstico.
-- Botões Entrar e Criar conta ficam desabilitados durante a tentativa.
-- A senha é ocultada corretamente no campo e apagada após login bem-sucedido.
-- Contas existentes continuam podendo entrar com sua senha anterior. O mínimo
-  de 8 caracteres é exigido somente para criar conta.
-- O projeto Firebase permanece petquest-fd661, pacote Android br.com.meupet.
-Não foi feito login na conta real. A causa específica permanece pendente da
-mensagem retornada no aparelho. Não é necessário enviar a senha.
+OUTROS AJUSTES
+- Se o perfil já está vazio e sem marca de reinício, confirma isso por leitura
+  sem fazer gravações. Útil após concluir o reinício pelo Android.
+- Uma limpeza interrompida com deleting=2 pode ser retomada pela revisão.
+- A verificação da limpeza ocorre antes de remover a marca de reinício.
+- Falhas informam a etapa exata e avisam sobre possível execução parcial.
+- Produtos padrão e itens aprovados de verão ficam protegidos e não aparecem
+  na lista de produtos de teste para retirada. Inclui as recompensas Medalha
+  do Sol Dourado e Prancha Mestre das Marés e os itens fixos de cuidado.
+- Após retirar um produto de teste, o painel mantém o carimbo correto de
+  versão do catálogo para a próxima publicação.
 
-PREPARAÇÃO DO INÍCIO DO ZERO NO PAINEL
-A tela de revisão consultava /game antes do congelamento do perfil, mas as
-regras anteriores só permitiam listar essa coleção após iniciar a limpeza.
-As regras desta versão permitem essa listagem ao titular verificado da família.
-Aparelhos infantis, responsáveis convidados e administradores de outras famílias
-não recebem essa permissão. A exclusão continua dependente do estado de limpeza.
-Uma falha na preparação agora abre uma mensagem persistente e informa que o
-perfil não foi zerado. Nenhuma limpeza real foi executada nesta entrega.
-
-INSTALAÇÃO
-1. Publique o conteúdo COMPLETO de firestore.rules desta entrega no Firestore
-   do projeto petquest-fd661. Esta versão contém a correção específica da
-   listagem /game e substitui as regras fornecidas na entrega 0.7.3.1.
-2. Publique os arquivos do painel Admin 1.6.2 no GitHub Pages e use Ctrl+F5.
-3. No pacote Android, execute ASSINAR_0.7.3.2.bat no Windows com sua chave
-   permanente. Instale o APK por cima da versão atual, sem desinstalar.
-4. Tente entrar como responsável. Se falhar, informe somente a mensagem
-   mostrada abaixo do campo Senha, sem compartilhar a senha.
-5. A preparação do início do zero é opcional e só deve ser usada se você
-   realmente quiser apagar o progresso. A revisão não executa a limpeza;
-   o passo seguinte ainda pede confirmação explícita.
-
-VERIFICAÇÃO
-- Android: assembleDebug, assembleRelease e lintVitalRelease concluídos.
-- LoginErrorsTest: 11 verificações de mensagens e proteção de detalhes.
-- Catálogo Android: exclusão, edição e lista vazia continuam respeitadas.
-- Firestore: 381 verificações no emulador, incluindo leitura prévia pelo titular,
-  negação a terceiros e concorrência de recompensas entre aparelhos.
-- Navegador: regressões de missões, pacote de verão, login web, Jornada e
-  falha de preparação da limpeza; sem escrita remota e com contas simuladas.
-Não houve publicação remota, login na conta real ou teste físico do Android.
-
-REFERÊNCIA DAS CORREÇÕES ANTERIORES
-
-PETQUEST ADMIN 1.6.1 — Android 0.7.3.1 (código 73)
-
-CORREÇÕES
-- Missões: editar o título e as recompensas de qualquer sugestão, inclusive
-  as cinco originais. Excluir na lista ou no editor, com confirmação.
-  Uma lista vazia é respeitada; sugestões excluídas não são recriadas.
-  Tarefas já cadastradas nos perfis permanecem.
-- Login: conta de responsável com e-mail verificado acessa Minha família.
-  Administradores autorizados continuam acessando catálogo e temporadas.
-  A autorização do administrador em panelAdmins não é removida nem ampliada.
-- Temporadas: atalho Abrir pacote de verão · janeiro/2027 na primeira tela.
-  Carrega um rascunho com os itens, efeitos, sete combinações/descobertas,
-  cinco bônus dos acessórios, dicas, jogos e coleção aprovados.
-  Nada é publicado apenas ao abrir/carregar o pacote.
-- Itens e efeitos inclui itens permanentes de interação e itens referenciados
-  nas descobertas, bônus e jogos. Efeitos aparecem na lista. A disponibilidade
-  permanente é preservada ao editar itens de cuidado.
-- Jornada: uma consulta recusada mostra erro e Tentar novamente, sem dizer
-  que não há conquistas. A mensagem identifica a consulta recusada.
+REGRAS
+O arquivo firestore.rules é completo e mantém as regras da entrega 0.7.3.2,
+com uma adição: administradores autorizados podem listar temporadas para
+retirar referências a produtos de teste selecionados. Escritas no catálogo
+e temporadas continuam restritas ao administrador. A preparação da limpeza
+continua restrita ao titular verificado da família. As permissões de exclusão
+continuam dependendo da marca de limpeza no perfil.
 
 COMO ATUALIZAR
-1. No console do MESMO projeto Firebase usado no app, abra Firestore Database
-   > Regras. Compare com suas regras atuais, substitua pelo conteúdo completo
-   de firestore.rules deste pacote e publique. Estas são as regras completas
-   do projeto PetQuest 0.7.3 fornecido, sem mudança de permissões nesta revisão.
-   Não substitua por uma regra que permita acesso irrestrito.
-   O erro PERMISSION_DENIED da Jornada exige verificar esta etapa.
-2. Copie o conteúdo do pacote do painel para a raiz do repositório
-   petquest-admin, mantendo pastas visual/, conteudo/ e arcade/.
-   Publique pelo fluxo habitual do GitHub Pages e recarregue com Ctrl+F5.
-   O rodapé deve indicar Admin 1.6.1.
-3. Conecte com a conta habitual. Responsáveis usam a mesma conta do Android;
-   catálogo e temporadas continuam exigindo administrador autorizado.
-4. Abra Temporadas > Abrir pacote de verão · janeiro/2027.
-   Confira Itens e efeitos, Descobertas e combinações e Bônus dos acessórios.
-   Clique Revisar e publicar. Catálogo, janeiro e coleção são publicados juntos.
-   Se janeiro já tem alterações próprias, revise a mesclagem antes de publicar.
-5. Para refletir edição/exclusão das sugestões no celular, atualize também
-   para Android 0.7.3.1. Use ASSINAR_0.7.3.1.bat do pacote Android com a mesma
-   chave permanente. Instale por cima da versão existente.
+1. No Firebase petquest-fd661, Firestore Database > Regras, publique o conteúdo
+   completo de firestore.rules desta entrega.
+2. Publique os arquivos desta pasta na raiz do repositório petquest-admin,
+   preservando outros arquivos existentes. Inclua index.html, seasons.js,
+   seasons.css, hint-credits.js, journey.js, summer.js, visual/, conteudo/ e
+   arcade/. Recarregue com Ctrl+F5 e confira o rodapé Admin 1.6.3.
+3. Não é necessário reinstalar o Android para esta correção.
+4. Se o reinício já foi concluído pelo aplicativo, não é necessário repeti-lo.
+   Se houver reinício pendente, abra a revisão atualizada e confira as contagens
+   antes de confirmar a retomada. Não selecione produtos para retirada se
+   pretende apenas limpar o progresso da criança.
 
 VALIDAÇÃO
-Teste de navegador: edição/exclusão, persistência e lista vazia; pacote de
-verão, efeitos, combinações e edição de item permanente; layout estreito;
-login do responsável e administrador com Firebase simulado; bloqueio de
-conta não verificada; erro PERMISSION_DENIED e recuperação da Jornada.
-Teste Java do catálogo: ausência do campo mantém sugestões de fábrica;
-lista explícita, vazia ou editada, substitui as sugestões.
-Android: assembleDebug, assembleRelease e lintVitalRelease concluídos.
-375 verificações das regras no emulador Firestore, incluindo concorrência
-entre aparelhos, concluídas. Contas e dados de teste sintéticos.
-Não foi feito login na conta real, publicação remota ou teste físico.
+Teste integrado real entre o JavaScript do painel e o emulador Firestore,
+com contas e dados fictícios, em seis cenários:
+- Reinício completo de perfil simples, com 10 seções, 2 celulares e 7 convites.
+- Perfil com campo adicional, preservando esse campo até o final.
+- Perfil vazio: conclusão sem gravações.
+- Retomada de reinício previamente marcado com deleting=2.
+- Retirada de produto de teste e desativação da sua conquista, preservando
+  os itens aprovados e atualizando o carimbo do catálogo.
+- Falha simulada na etapa final e retomada bem-sucedida, preservando cadastro.
+384 verificações de regras passaram, incluindo negação de listagem de
+ temporadas a contas sem autorização e concorrência entre aparelhos.
+Regressões de missões, pacote de verão, acesso web e tratamento de erros
+passaram. Android e login Android não foram alterados nesta entrega.
+Não houve acesso à conta real, limpeza real ou publicação remota.

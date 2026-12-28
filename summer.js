@@ -1,4 +1,5 @@
 'use strict';
+const approvedSummerItems=new Set(["bow", "cap", "crown", "item_ball", "food", "energy_food", "item_escova_carinho", "item_almofada_fofinha", "item_esponja_banho", "item_chapeu_tropical", "item_oculos_sol", "item_colar_conchas", "item_balde_praia", "item_agua_coco", "item_medal_sol", "item_prancha_mares"]);
 // Approved, local content: stage a merge, never publish or reset a profile automatically.
 async function summerLoad(){
  const w=seasonWork;check(w&&w.month==='2027-01'&&w.s===session,'Abra janeiro de 2027.');

@@ -1,0 +1,45 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>PetQuest • Desafio das Sequências do Verão</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;color:#291e45;background:#f7f3ff;margin:0;padding:12px;max-width:600px;margin:auto}h1{font-size:23px;margin:4px 0 8px}h2{font-size:18px;margin:6px 0}p{font-size:14px;line-height:1.4}button{font:inherit;border:0;background:#ece5fa;color:#3d246b;border-radius:8px;font-weight:700;cursor:pointer}button:focus-visible{outline:2px solid #6139be}button.primary{background:#6139be;color:white;padding:12px 22px}.card{background:#fff;border:1px solid #e9e2f8;border-radius:18px;padding:10px;margin:10px 0}.meter{display:flex;align-items:center;gap:3px;margin:10px 0}.segment{flex:1;background:#eee8f9;border:1px solid #c8badf;height:15px;border-radius:4px}.segment.done{background:#673ec3;border-color:#673ec3}.gift{font-size:26px;margin-left:5px}.grid{display:grid;gap:2px;width:100%}.grid button{aspect-ratio:1;min-width:0;padding:0;font-size:clamp(10px,3.4vw,19px);border-radius:4px}.selected{background:#6139be;color:white}.correct{background:#bcf1d6;color:#18543a}.chips{display:flex;flex-wrap:wrap;gap:5px;list-style:none;padding:0}.chips li{background:#eee8f9;border-radius:20px;padding:5px 9px;font-weight:700;font-size:12px}.chips .correct{text-decoration:line-through;background:#bcf1d6}.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:10px 0}.tile{font-size:24px;min-height:42px;padding:3px;display:grid;place-items:center;border-radius:9px;background:#f1eafb}.choices{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.choices .tile{background:#e4d7fa}.status{min-height:25px;font-weight:600;color:#643bb6}.sub{font-size:13px;color:#685d80}.tiles.numeric .tile,.choices.numeric .tile{font-size:16px}body{background:#fff4df;color:#34264d}h1{color:#264e67}.card{border-color:#cfe9e9}.meter .segment{background:#e3f6f2;border-color:#9dd5cb}.meter .segment.done{background:#167a76;border-color:#167a76}button,.chips li{background:#ddf1ef;color:#245e61}.selected,button.primary{background:#623bc0;color:white}.correct,.chips .correct{background:#bcf1d6;color:#18543a}.tile{background:#fff0c9}.choices .tile{background:#deeeff;color:#29214a}.status{color:#623bc0}</style></head><body>
+<h1 id="name"></h1><section class="card"><strong id="progressLabel"></strong><div class="meter" id="meter" role="progressbar" aria-label="Progresso"></div><div class="sub" id="remaining"></div></section><section class="card" id="game"></section>
+<script>
+'use strict';
+const kind='sequence',counts=[3,5,7,7,7,10,10,10,15,15],sizes=[9,10,11,11,12,13,14,14,15,16];
+const words='PRAIA AREIA ONDA CONCHA VERAO CASTELO COCO SURFE MAR SOL FAROL ILHA BARCO BRISA PEIXE CORAL CALOR SOMBRA TOALHA SEREIA BOLA REMO BAIA PALMEIRA CHINELO LITORAL CANGAS MERGULHO BANHO PISCINA'.split(' ');
+const symbols=['☀️','🐚','🌊','🏖️','🥥','⭐'];
+const game=document.getElementById('game'),meter=document.getElementById('meter'),label=document.getElementById('progressLabel');
+let level=1,done=0,goal=0,locked=false;const rand=n=>Math.floor(Math.random()*n);
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function make(tag,text,parent=game,cls=''){const e=document.createElement(tag);e.textContent=text;e.className=cls;parent.append(e);return e}
+function btn(text,parent,fn,cls=''){const e=make('button',text,parent,cls);e.type='button';e.addEventListener('click',fn);return e}
+function progress(){label.textContent=done+' de '+goal+(kind==='search'?' palavras':' respostas');meter.replaceChildren();meter.setAttribute('aria-valuemin',0);meter.setAttribute('aria-valuemax',goal);meter.setAttribute('aria-valuenow',done);for(let i=0;i<goal;i++)make('span','',meter,'segment'+(i<done?' done':''));make('span','🎁',meter,'gift').setAttribute('aria-label','Presente');document.getElementById('remaining').textContent=done===goal?'Partida concluída!':'Nível '+level+' de 10';}
+function finish(){if(locked)return;locked=true;window.PETQUEST_COMPLETE=true;make('h2','🎁 Muito bem!');make('p','Você completou a partida. Se estiver na temporada, envie a conclusão para revisão da família.');btn('Jogar novamente',game,render,'primary')}
+function search(){
+ const n=sizes[level-1],targets=shuffle(words.slice()).slice(0,counts[level-1]),board=Array(n*n).fill(''),directions=[[0,1],[1,0],[1,1],[1,-1],[0,-1],[-1,0],[-1,-1],[-1,1]].slice(0,level===1?1:level===2?2:level<=4?4:8);goal=targets.length;
+ let ok=false;
+ for(let attempts=0;attempts<30&&!ok;attempts++){board.fill('');ok=true;for(const w of targets.slice().sort((a,b)=>b.length-a.length)){const positions=[];for(let y=0;y<n;y++)for(let x=0;x<n;x++)for(const [dy,dx] of directions){let yy=y+dy*(w.length-1),xx=x+dx*(w.length-1);if(yy<0||yy>=n||xx<0||xx>=n)continue;let line=Array.from({length:w.length},(_,i)=>(y+i*dy)*n+x+i*dx);if(line.every((v,i)=>!board[v]||board[v]===w[i]))positions.push(line)}if(!positions.length){ok=false;break}positions[rand(positions.length)].forEach((v,i)=>board[v]=w[i]);}}
+ if(!ok){board.fill('');targets.forEach((w,y)=>{let x=rand(n-w.length+1);[...w].forEach((c,i)=>board[y*n+x+i]=c)})}
+ for(let i=0;i<board.length;i++)if(!board[i])board[i]=String.fromCharCode(65+rand(26));
+ const status=make('p','Toque na primeira e na última letra.',game,'status'),grid=make('div','',game,'grid');grid.style.gridTemplateColumns='repeat('+n+',minmax(0,1fr))';
+ const cells=[],found=new Set(),marked=new Set(),chips=new Map();let first=-1;
+ function paint(k){cells[k].className=k===first?'selected':marked.has(k)?'correct':''}
+ board.forEach((letter,k)=>{cells.push(btn(letter,grid,()=>{if(locked)return;if(first<0){first=k;paint(k);status.textContent='Agora, toque na última letra.';return}let a=first;first=-1;paint(a);let dy=Math.floor(k/n)-Math.floor(a/n),dx=k%n-a%n;if((!dx&&!dy)||(dx&&dy&&Math.abs(dx)!==Math.abs(dy))){status.textContent='Tente novamente.';return}let len=Math.max(Math.abs(dx),Math.abs(dy))+1,step=Math.sign(dy)*n+Math.sign(dx),line=Array.from({length:len},(_,i)=>a+i*step),w=line.map(v=>board[v]).join('');if(!targets.includes(w))w=[...w].reverse().join('');if(!targets.includes(w)||found.has(w)){status.textContent='Tente outra palavra.';return}found.add(w);line.forEach(v=>{marked.add(v);paint(v)});chips.get(w).className='correct';chips.get(w).textContent='✓ '+w;done++;progress();status.textContent='Encontrou '+w+'!';if(done===goal)finish()}))});
+ const list=make('ul','',game,'chips');targets.forEach(w=>chips.set(w,make('li',w,list)));
+}
+function sequence(){
+ let shown,answers,options,values;
+ goal=2+Math.floor((level-1)/2);shown=5+2*level;
+ if(kind==='numeric'){
+ let step=level<4?1+rand(3):2+rand(level+2),start=rand(20)+1;values=Array.from({length:shown+goal},(_,i)=>start+step*i);answers=values.slice(shown);options=null;
+ }else{
+ let types=Math.min(6,2+Math.floor(level/2)),pool=shuffle(symbols.slice()).slice(0,types),cycle=pool.slice();for(let i=0;i<Math.max(0,level-3);i++)cycle.push(pool[rand(types)]);shown=Math.max(shown,2*cycle.length);values=Array.from({length:shown+goal},(_,i)=>cycle[i%cycle.length]);answers=values.slice(shown);options=shuffle(pool.slice());
+ }
+ make('p','Continue a sequência da esquerda para a direita, linha por linha.');const tiles=make('div','',game,'tiles'+(kind==='numeric'?' numeric':'')),cells=[];for(let i=0;i<shown+goal;i++)cells.push(make('span',i<shown?String(values[i]):'?',tiles,'tile'));
+ const status=make('p','Escolha a próxima resposta.',game,'status'),choices=make('div','',game,'choices'+(kind==='numeric'?' numeric':''));
+ function choicesNow(){choices.replaceChildren();let expected=answers[done],opts=options||shuffle([expected,expected+1,expected+3,expected-1,expected+5,expected-3]);for(const v of opts)btn(String(v),choices,()=>{if(locked)return;if(v!==answers[done]){status.textContent='Observe o padrão e tente novamente.';return}cells[shown+done].textContent=String(v);cells[shown+done].className='tile correct';done++;progress();if(done===goal){choices.replaceChildren();finish()}else{status.textContent='Muito bem! Continue.';if(!options)choicesNow()}},'tile')}
+ choicesNow();
+}
+function render(){locked=false;done=0;window.PETQUEST_COMPLETE=false;game.replaceChildren();document.getElementById('name').textContent=kind==='search'?'Caça-palavras da Praia':kind==='numeric'?'Sequência numérica':'Desafio das Sequências do Verão';kind==='search'?search():sequence();progress()}
+window.PETQUEST_SET_LEVEL=n=>{level=Math.max(1,Math.min(10,Math.floor(Number(n)||1)));render()};render();
+</script></body></html>

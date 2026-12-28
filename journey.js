@@ -104,9 +104,9 @@ async function resetReview(id){
  const [groups,links,invites,catalog]=await Promise.all([Promise.all(resetSections.map(k=>listDocs(s,root+'/'+k))),resetLinked(s,'deviceLinks',id),resetLinked(s,'invites',id),api(s,'public/game')]);
  w.doc=doc;w.root=root;w.groups=groups;w.links=links;w.invites=invites;w.catalog=catalog;
  const live=normalize(dataOf(catalog));w.live=live;
- const custom=Object.keys(live.labels).filter(k=>!Object.hasOwn(defaults.labels,k));
+ const custom=Object.keys(live.labels).filter(k=>!Object.hasOwn(defaults.labels,k)&&!approvedSummerItems.has(k));
  modal('Começar '+name+' do zero','<p>Remove pet, nível, XP, moedas, todos os itens, missões, prêmios e pagamentos, fases e contagens dos minijogos, conclusões pendentes, conquistas, fotos e histórico. Os celulares serão desvinculados para uma instalação e vinculação novas. O nome e a conta dos responsáveis permanecem.</p><ul>'+resetSections.map((k,i)=>'<li>'+esc(k)+': '+groups[i].length+'</li>').join('')+'<li>Celulares: '+links.length+' · convites: '+invites.length+'</li></ul>'+
- '<fieldset><legend>Produtos personalizados para retirar do catálogo</legend><p>Marque somente os produtos criados para teste. Os produtos padrão permanecem. As referências a esses itens serão retiradas das temporadas e conquistas.</p>'+custom.map(k=>tick('reset-item-'+k,live.labels[k]+' ('+k+')',false)).join('')+(!custom.length?'<p>Nenhum produto personalizado encontrado.</p>':'')+'</fieldset>'+input('Digite o nome do perfil para confirmar','reset-name','')+'<p>Esta limpeza é definitiva e não acontece ao simplesmente instalar o APK.</p>','Zerar tudo e retirar itens selecionados',async()=>{
+ '<fieldset><legend>Produtos personalizados para retirar do catálogo</legend><p>Marque somente os produtos criados para teste. Os produtos padrão e os itens aprovados do verão são preservados e não aparecem nesta lista. As referências a esses itens serão retiradas das temporadas e conquistas.</p>'+custom.map(k=>tick('reset-item-'+k,live.labels[k]+' ('+k+')',false)).join('')+(!custom.length?'<p>Nenhum produto personalizado encontrado.</p>':'')+'</fieldset>'+input('Digite o nome do perfil para confirmar','reset-name','')+'<p>Esta limpeza é definitiva e não acontece ao simplesmente instalar o APK.</p>','Zerar tudo e retirar itens selecionados',async()=>{
   check(val('reset-name')===name,'Digite o nome exatamente como aparece.');
   w.selected=custom.filter(k=>$('#reset-item-'+k).checked);await resetExecute(w);
  });
@@ -114,24 +114,51 @@ async function resetReview(id){
 function resetErase(s,doc){return {delete:doc.name,currentDocument:doc.updateTime?{updateTime:doc.updateTime}:{exists:true}};}
 async function resetExecute(w){
  const s=w.s;check(s===session,'Reconecte.');
- // The existing deleting=2 recovery protocol freezes child writes before enumeration.
+ check(w.selected.every(id=>!Object.hasOwn(defaults.labels,id)&&!approvedSummerItems.has(id)),'Os itens padrão e aprovados do verão são preservados.');
+ let phase='conferir o perfil',frozenState=false;
+ try{
  const current=await api(s,w.root),d=dataOf(current);check(d.name===dataOf(w.doc).name&&(!d.deleting||d.deleting===2),'O perfil mudou ou está sendo excluído.');
+ frozenState=d.deleting===2;
+ // Avoid changing an already empty profile after an Android reset.
+ if(!d.deleting&&!w.selected.length){
+  phase='conferir se o perfil já está vazio';
+  const [groups,links,invites]=await Promise.all([Promise.all(resetSections.map(k=>listDocs(s,w.root+'/'+k))),resetLinked(s,'deviceLinks',docId(w.doc)),resetLinked(s,'invites',docId(w.doc))]);
+  if(groups.every(docs=>!docs.length)&&!links.length&&!invites.length){resetWork=null;journeyWork=null;note('O perfil já está vazio e sem aparelhos vinculados. Nenhuma alteração foi necessária.');return;}
+ }
+ phase='marcar o reinício do perfil';
  if(!d.deleting)await commit(s,[writeDoc(s,w.root,{deleting:2},current,['deleting'])]);
- for(const kind of ['deviceLinks','invites']){const docs=await resetLinked(s,kind,docId(w.doc));for(let i=0;i<docs.length;i+=100)await commit(s,docs.slice(i,i+100).map(x=>resetErase(s,x)));}
- for(const kind of resetSections){let docs;do{docs=await listDocs(s,w.root+'/'+kind);for(let i=0;i<docs.length;i+=100)await commit(s,docs.slice(i,i+100).map(x=>resetErase(s,x)));}while(docs.length);}
- // Remove catalog references atomically with the catalog version checked at review.
+ frozenState=true;
+ for(const kind of ['deviceLinks','invites']){
+  phase=kind==='deviceLinks'?'desvincular os aparelhos':'retirar os convites';
+  const docs=await resetLinked(s,kind,docId(w.doc));for(let i=0;i<docs.length;i+=100)await commit(s,docs.slice(i,i+100).map(x=>resetErase(s,x)));
+ }
+ for(const kind of resetSections){
+  phase='limpar a seção '+kind;
+  let docs;do{docs=await listDocs(s,w.root+'/'+kind);for(let i=0;i<docs.length;i+=100)await commit(s,docs.slice(i,i+100).map(x=>resetErase(s,x)));}while(docs.length);
+ }
  if(w.selected.length){
+  phase='atualizar os produtos de teste e suas referências';
   const catalog=clone(w.live);for(const k of w.selected)for(const field of ['labels','prices','images','placements','itemMeta'])delete catalog[field]?.[k];validate(catalog);
   const seasons=await listDocs(s,'seasons'),journey=await listDocs(s,'journey');const writes=[];
   for(const doc of seasons){const v=dataOf(doc),before=JSON.stringify(v);v.skills=(v.skills||[]).filter(sk=>!(sk.items||[]).some(x=>w.selected.includes(x)));v.boosts=(v.boosts||[]).filter(b=>!w.selected.includes(b.item));if(v.hints)v.hints=v.hints.filter(h=>!h.skill||v.skills.some(sk=>sk.id===h.skill));if(v.arcade)for(const g of v.arcade.games||[])if(w.selected.includes(g.reward))g.reward='';if(JSON.stringify(v)!==before)writes.push(writeDoc(s,pathOf(doc),v,doc));}
   for(const doc of journey){const v=dataOf(doc);if((v.items||[]).some(x=>w.selected.includes(x))||w.selected.includes(v.item)){v.enabled=false;writes.push(writeDoc(s,pathOf(doc),v,doc));}}
   writes.push(writeDoc(s,'public/game',catalog,w.catalog));check(writes.length<=450,'Muitas referências. A limpeza do perfil foi concluída; revise as referências do catálogo separadamente.');
-  await commit(s,writes);game=normalize(catalog);baseline.game=clone(game);times.game=null;
+  const result=await commit(s,writes);game=normalize(catalog);baseline.game=clone(game);times.game=result.writeResults.at(-1).updateTime;
  }
- const frozen=await api(s,w.root);await commit(s,[writeDoc(s,w.root,{name:d.name},frozen)]);
+
+ // Verify while child writes are still frozen, then remove only the reset marker.
+ phase='verificar a limpeza';
  for(const section of resetSections)check(!(await listDocs(s,w.root+'/'+section)).length,'Ainda há registros em '+section+'.');
+ for(const kind of ['deviceLinks','invites'])check(!(await resetLinked(s,kind,docId(w.doc))).length,'Ainda há vínculos em '+kind+'.');
+ phase='concluir o reinício preservando o cadastro';
+ const frozen=await api(s,w.root);check(dataOf(frozen).deleting===2,'O estado do reinício mudou. Reabra a revisão.');
+ await commit(s,[writeDoc(s,w.root,{},frozen,['deleting'])]);
+ frozenState=false;
  note('Perfil zerado, celulares desvinculados e '+w.selected.length+' produtos retirados. Instale e vincule o celular novamente.');
  resetWork=null;journeyWork=null;
+ }catch(error){
+  throw Error('Falha ao '+phase+'. '+error.message+(frozenState?' O reinício está em andamento e pode ter removido dados. Reabra a revisão para retomar; não é necessário criar outro perfil.':' Nenhuma etapa posterior foi executada.'));
+ }
 }
 const journeyDrawPrevious=draw;
 draw=function(){journeyDrawPrevious();if(familyOnly()){journeyActive=false;return;}$('nav').insertAdjacentHTML('beforeend',jb('Jornada','open'));if(journeyActive)journeyRender();};
