@@ -63,7 +63,7 @@
         "path": "arcade/2027-01/search-v2.html",
         "sha256": "d6cb77ee74fbace30940295aa3ccf3bbf5324befe34cd3a1d68b33969b0a7f9d",
         "release": "2027-01-01",
-        "goal": 5,
+        "goal": 10,
         "reward": "item_medal",
         "coins": 5,
         "xp": 5
@@ -74,7 +74,7 @@
         "path": "arcade/2027-01/sequence-v2.html",
         "sha256": "dc13f8e241ff5e2bbd9dcc4049de1b356073184734c4ec16eb00e46d5bd256ea",
         "release": "2027-01-01",
-        "goal": 5,
+        "goal": 10,
         "reward": "item_scarf",
         "coins": 5,
         "xp": 5
@@ -91,6 +91,30 @@
       "item": "item_scarf",
       "stat": "energy",
       "amount": 15
+    }
+  ],
+  "hintsEnabled": true,
+  "hintEvery": 1,
+  "hints": [
+    {
+      "id": "energia_contagiante",
+      "text": "Experimente brincar antes de uma missão.",
+      "skill": "energia_contagiante"
+    },
+    {
+      "id": "amizade",
+      "text": "Um carinho a mais pode ajudar.",
+      "skill": "amizade"
+    },
+    {
+      "id": "explorador",
+      "text": "Descanse antes de explorar.",
+      "skill": "explorador"
+    },
+    {
+      "id": "lenco_primeiro_dia",
+      "text": "Experimente o lenço do explorador assim que ganhar.",
+      "skill": "lenco_primeiro_dia"
     }
   ]
 }

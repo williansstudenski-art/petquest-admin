@@ -1,0 +1,2 @@
+PETQUEST ADMIN 1.5 / Android 0.7.2
+Publique o conteúdo deste ZIP na raiz do mesmo site petquest-admin. Inclua seasons.js, hint-credits.js e arcade/templates. Preserve os jogos antigos. Publique também as regras 0.7.2 no Firebase e atualize os aparelhos antes de criar conteúdo novo. Não há publicação automática nesta entrega. O manual completo está no ZIP do projeto.
