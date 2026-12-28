@@ -1,31 +1,52 @@
-PETQUEST ADMIN 1.6 — Android 0.7.3 (código 72)
+PETQUEST ADMIN 1.6.1 — Android 0.7.3.1 (código 73)
 
-Publique todo o conteúdo deste diretório na raiz do repositório petquest-admin,
-preservando outros arquivos já existentes. Inclua index.html, seasons.js,
-seasons.css, hint-credits.js, journey.js, summer.js, visual/, conteudo/ e arcade/.
-Recarregue com Ctrl+F5. O painel não é publicado automaticamente.
+CORREÇÕES
+- Missões: editar o título e as recompensas de qualquer sugestão, inclusive
+  as cinco originais. Excluir na lista ou no editor, com confirmação.
+  Uma lista vazia é respeitada; sugestões excluídas não são recriadas.
+  Tarefas já cadastradas nos perfis permanecem.
+- Login: conta de responsável com e-mail verificado acessa Minha família.
+  Administradores autorizados continuam acessando catálogo e temporadas.
+  A autorização do administrador em panelAdmins não é removida nem ampliada.
+- Temporadas: atalho Abrir pacote de verão · janeiro/2027 na primeira tela.
+  Carrega um rascunho com os itens, efeitos, sete combinações/descobertas,
+  cinco bônus dos acessórios, dicas, jogos e coleção aprovados.
+  Nada é publicado apenas ao abrir/carregar o pacote.
+- Itens e efeitos inclui itens permanentes de interação e itens referenciados
+  nas descobertas, bônus e jogos. Efeitos aparecem na lista. A disponibilidade
+  permanente é preservada ao editar itens de cuidado.
+- Jornada: uma consulta recusada mostra erro e Tentar novamente, sem dizer
+  que não há conquistas. A mensagem identifica a consulta recusada.
 
-TEMPORADA APROVADA
-Temporadas > janeiro/2027 > Abrir mês > Carregar pacote aprovado de janeiro.
-O carregamento mescla apenas as entradas do pacote com o catálogo atual,
-preservando demais itens, pets, missões, prêmios, frases e XP da comida.
-O botão prepara um rascunho; a revisão publica catálogo, temporada e coleção
-na mesma operação. Se houve alteração concorrente no servidor, a publicação
-é recusada e o rascunho permanece. Recarregue e revise os dados atualizados.
-A exportação inclui o catálogo completo, a temporada e a coleção pendente.
+COMO ATUALIZAR
+1. No console do MESMO projeto Firebase usado no app, abra Firestore Database
+   > Regras. Compare com suas regras atuais, substitua pelo conteúdo completo
+   de firestore.rules deste pacote e publique. Estas são as regras completas
+   do projeto PetQuest 0.7.3 fornecido, sem mudança de permissões nesta revisão.
+   Não substitua por uma regra que permita acesso irrestrito.
+   O erro PERMISSION_DENIED da Jornada exige verificar esta etapa.
+2. Copie o conteúdo do pacote do painel para a raiz do repositório
+   petquest-admin, mantendo pastas visual/, conteudo/ e arcade/.
+   Publique pelo fluxo habitual do GitHub Pages e recarregue com Ctrl+F5.
+   O rodapé deve indicar Admin 1.6.1.
+3. Conecte com a conta habitual. Responsáveis usam a mesma conta do Android;
+   catálogo e temporadas continuam exigindo administrador autorizado.
+4. Abra Temporadas > Abrir pacote de verão · janeiro/2027.
+   Confira Itens e efeitos, Descobertas e combinações e Bônus dos acessórios.
+   Clique Revisar e publicar. Catálogo, janeiro e coleção são publicados juntos.
+   Se janeiro já tem alterações próprias, revise a mesclagem antes de publicar.
+5. Para refletir edição/exclusão das sugestões no celular, atualize também
+   para Android 0.7.3.1. Use ASSINAR_0.7.3.1.bat do pacote Android com a mesma
+   chave permanente. Instale por cima da versão existente.
 
-CONTEÚDO
-16 artes; itens fixos e sazonais; sete descobertas e dicas; cinco bônus de
-acessórios; dois minijogos de verão. Cada minijogo requer dez dias aprovados,
-não necessariamente consecutivos: 5 moedas e 5 XP por conclusão diária.
-Medalha do Sol Dourado e Prancha Mestre das Marés são exclusivas de conquista.
-A coleção de seis itens gera apenas uma celebração, sem ganhos extras.
-Os itens continuam no inventário após janeiro. Bônus temporários encerram.
-
-INDICADORES
-Acima de 70%: no dia seguinte volta para 70%.
-Em 70% ou abaixo: no dia seguinte perde dez pontos, com mínimo de 25%.
-O painel calcula os mesmos valores do Android na confirmação de missões.
-
-Use as novas regras firestore.rules do pacote Android 0.7.3.
-Publicação remota e testes em aparelho ainda não foram realizados.
+VALIDAÇÃO
+Teste de navegador: edição/exclusão, persistência e lista vazia; pacote de
+verão, efeitos, combinações e edição de item permanente; layout estreito;
+login do responsável e administrador com Firebase simulado; bloqueio de
+conta não verificada; erro PERMISSION_DENIED e recuperação da Jornada.
+Teste Java do catálogo: ausência do campo mantém sugestões de fábrica;
+lista explícita, vazia ou editada, substitui as sugestões.
+Android: assembleDebug, assembleRelease e lintVitalRelease concluídos.
+375 verificações das regras no emulador Firestore, incluindo concorrência
+entre aparelhos, concluídas. Contas e dados de teste sintéticos.
+Não foi feito login na conta real, publicação remota ou teste físico.

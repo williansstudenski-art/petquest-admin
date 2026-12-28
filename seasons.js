@@ -25,7 +25,7 @@ async function seasonEditor(){
  seasonActive=true;seasonSection='';
  if(seasonWork&&seasonWork.s===session){seasonHome();return;}
  seasonWork=null;seasonShell();
- $('article').innerHTML='<h1>📅 Temporadas</h1><p class=sub>Organize os itens, descobertas e jogos de cada mês.</p><div class="card season-picker">'+input('Mês da temporada','season-pick',seasonMonth(),'month')+sb('Abrir mês','open-month','','primary')+'<p>Escolha um mês para editar uma temporada existente ou começar uma nova.</p><div id=season-error role=alert></div></div>';
+ $('article').innerHTML='<h1>📅 Temporadas</h1><p class=sub>Organize os itens, descobertas e jogos de cada mês.</p><div class="card season-picker">'+input('Mês da temporada','season-pick',seasonMonth(),'month')+sb('Abrir mês','open-month','','primary')+'<p>Escolha um mês para editar uma temporada existente ou começar uma nova.</p><button type=button data-summer=open>Abrir pacote de verão · janeiro/2027</button><small>Carrega os itens, efeitos e combinações aprovados em um rascunho para revisão.</small><div id=season-error role=alert></div></div>';
 }
 async function seasonOpenMonth(){
  const month=val('season-pick');check(/^\d{4}-(0[1-9]|1[0-2])$/.test(month),'Escolha o mês.');
@@ -42,13 +42,18 @@ async function seasonOpenMonth(){
  seasonWork={month,s,doc,data:clone(raw),original:clone(raw)};seasonActive=true;seasonSection='';seasonHome();
 }
 const seasonSections=[
- ['items','📦','Itens da temporada','Crie itens, defina a compra e ajuste o visual.'],
+ ['items','📦','Itens e efeitos','Crie itens, defina a compra e ajuste o visual.'],
  ['skills','✨','Descobertas e combinações','Escolha as condições e o bônus de cada descoberta.'],
  ['hints','💡','Dicas','Escreva as dicas e defina quando serão liberadas.'],
  ['boosts','🎁','Bônus dos acessórios','Benefícios temporários enquanto um acessório está equipado.'],
  ['arcade','🎮','Minijogos e presentes','Configure jogos, metas e recompensas.']
 ];
-function seasonItems(){return Object.keys(game.itemMeta).filter(id=>game.itemMeta[id].season===seasonWork.month);}
+function seasonItems(){
+ const d=seasonWork.data,used=new Set([...(d.skills||[]).flatMap(s=>s.items||[]),...(d.boosts||[]).map(b=>b.item),...(d.arcade?.games||[]).map(g=>g.reward)]);
+ return Object.keys(game.labels).filter(id=>game.itemMeta[id]?.season===seasonWork.month||used.has(id)||(!game.itemMeta[id]?.season&&game.itemMeta[id]?.action));
+}
+function seasonEffects(m){return Object.entries(m.effects||{}).filter(([,v])=>v>0).map(([k,v])=>({happy:'Felicidade',energy:'Energia',hygiene:'Higiene',satiety:'Saciedade',xp:'XP'}[k]||k)+' +'+v).join(' · ');}
+
 function seasonEntry(title,description,actions){return '<div class="season-entry"><div><strong>'+esc(title)+'</strong><small>'+esc(description)+'</small></div><div class="row season-entry-actions">'+actions+'</div></div>';}
 function seasonHome(){
  const w=seasonWork;check(w&&w.s===session,'Reabra a temporada.');seasonActive=true;const d=w.data;
@@ -74,11 +79,11 @@ function seasonContent(key,d){
  if(key==='items'){
   h+=sb('+ Criar item','item',-1,'primary');
   for(const id of seasonItems()){
-   const m=game.itemMeta[id],action=m.action,price=game.prices[id]||0;
+   const m=game.itemMeta[id]||{},action=m.action,price=game.prices[id]||0;
    const use=action?(m.consumable?'Consumível':'Reutilizável'):'Acessório para vestir';
-   h+=seasonEntry(game.labels[id],use+' · '+(m.exclusive?'Exclusivo de conquista':price?price+' moedas':'Fora da loja'),sb('Editar item','item',id));
+   h+=seasonEntry(game.labels[id],use+' · '+(m.season?'Temporada '+m.season:'Permanente')+' · '+(m.exclusive?'Exclusivo de conquista':price?price+' moedas':'Fora da loja')+(seasonEffects(m)?' · '+seasonEffects(m):''),sb('Editar item','item',id));
   }
-  if(!seasonItems().length)h+='<p class=season-empty>Nenhum item neste mês. Comece criando um item.</p>';
+  if(!seasonItems().length)h+='<p class=season-empty>Nenhum item carregado neste mês. Para janeiro/2027, use Carregar pacote aprovado de janeiro.</p>';
  }
  if(key==='skills'){
   h+='<p>As condições escolhidas precisam ocorrer juntas. Até 8 descobertas por temporada.</p>'+sb('+ Criar descoberta','skill',-1,'primary');
@@ -170,14 +175,14 @@ function seasonBoost(i){
 }
 function seasonItem(key){
  const fresh=key==='-1',id=fresh?'item_'+crypto.randomUUID().slice(0,12).replace('-',''):key,m=game.itemMeta[id]||{},e=m.effects||{};
- let html='<h3>Identificação</h3>'+input('Nome do item','si-name',game.labels[id]||'')+file('Imagem do item')+(game.images[id]?'<div class=tiny>'+picture(id)+'</div>':'');
+ let html='<h3>Identificação</h3>'+input('Nome do item','si-name',game.labels[id]||'')+options('Disponibilidade','si-season',['',seasonWork.month],['Permanente','Temporada '+seasonWork.month],fresh?seasonWork.month:m.season||'')+file('Imagem do item')+(game.images[id]?'<div class=tiny>'+picture(id)+'</div>':'');
  html+='<h3>Como conquistar</h3><div class=row>'+input('Preço em moedas (0 = fora da loja)','si-price',game.prices[id]??30,'number','min="0" max="99999"')+options('Raridade','si-rarity',['Comum','Incomum','Raro','Épico','Lendário'],['Comum','Incomum','Raro','Épico','Lendário'],m.rarity||'Comum')+'</div>'+tick('si-exclusive','Exclusivo de conquista — não vender na loja',!!m.exclusive);
  html+='<h3>Como usar</h3>'+options('Tipo de item','si-kind',['style','action'],['Acessório para vestir','Item de interação'],m.action?'action':'style');
  html+='<div id=si-style><p>Permanece no armário e pode ser vestido. Configure benefícios na área Bônus dos acessórios.</p>'+(fresh?'<small>Guarde o item no rascunho para ajustar o encaixe visual.</small>':sb('Ajustar encaixe visual','fit-item',id))+'</div>';
  html+='<div id=si-interaction>'+options('Interação','si-action',seasonActions.slice(1),['Brincar','Carinho','Descansar','Banho','Alimentar','Lanche energético'],m.action||'play')+tick('si-consumable','Consumir uma porção ao usar',!!m.consumable)+'<h3>Efeitos ao usar</h3><p>Aumento em pontos, limitado a 100 em cada indicador.</p><div class=season-fields>';
  for(const [k,label] of [['happy','Felicidade'],['energy','Energia'],['hygiene','Higiene'],['satiety','Saciedade']])html+=input(label+' (0 a 30)','si-'+k,e[k]||0,'number','min="0" max="30"');
  html+='</div><div id=si-xp-group>'+input('XP por porção (0 a 100)','si-xp',e.xp||0,'number','min="0" max="100"')+'</div><small id=si-repeat>Itens reutilizáveis não concedem XP a cada uso.</small></div>';
- html+='<details class=season-technical><summary>Detalhes técnicos</summary>'+input('Identificador permanente','si-id',id,'text','readonly')+'</details><p>A venda fica vinculada ao mês escolhido. Quem adquirir o item poderá continuar usando-o.</p>';
+ html+='<details class=season-technical><summary>Detalhes técnicos</summary>'+input('Identificador permanente','si-id',id,'text','readonly')+'</details><p>A disponibilidade determina se a venda é permanente ou limitada ao mês escolhido. Quem adquirir o item poderá continuar usando-o.</p>';
  modal(fresh?'Criar item da temporada':'Editar item da temporada',html,'Guardar no rascunho',()=>seasonSaveItem(id,m));
  const visibility=()=>{const action=val('si-kind')==='action';$('#si-style').hidden=action;$('#si-interaction').hidden=!action;$('#si-xp-group').hidden=!$('#si-consumable').checked;$('#si-repeat').hidden=$('#si-consumable').checked;};
  $('#si-kind').onchange=visibility;$('#si-consumable').onchange=visibility;visibility();
@@ -188,7 +193,9 @@ async function seasonSaveItem(id,m){
  const img=await image(),next=clone(game);next.labels[id]=val('si-name');next.prices[id]=$('#si-exclusive').checked?0:num('si-price');if(img)next.images[id]=img;
  check(next.images[id]||Object.hasOwn(defaults.labels,id),'Escolha uma imagem.');
  const month=seasonWork.month,date=new Date(month+'-01T00:00:00Z');date.setUTCMonth(date.getUTCMonth()+1);
- const meta={...m,rarity:val('si-rarity'),exclusive:$('#si-exclusive').checked,season:month,releaseDay:dayOf(month+'-01'),endDay:Math.floor(date.getTime()/86400000)};
+ const meta={...m,rarity:val('si-rarity'),exclusive:$('#si-exclusive').checked};
+ if(val('si-season'))Object.assign(meta,{season:month,releaseDay:dayOf(month+'-01'),endDay:Math.floor(date.getTime()/86400000)});
+ else{delete meta.season;delete meta.releaseDay;delete meta.endDay;}
  if(val('si-kind')==='action'){
   meta.action=val('si-action');meta.consumable=$('#si-consumable').checked;
   meta.effects=Object.fromEntries(['happy','energy','hygiene','satiety'].map(k=>[k,num('si-'+k)]));meta.effects.xp=meta.consumable?num('si-xp'):0;
@@ -263,6 +270,7 @@ validateSeason=function(o,month){
 const drawSeasonsPrevious=draw;
 draw=function(){
  drawSeasonsPrevious();
+ if(familyOnly()){seasonActive=false;return;}
  $('nav').insertAdjacentHTML('beforeend','<button data-op="season" class="'+(seasonActive?'on':'')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2zM7 2v5M17 2v5M3 10h18M7 14h3M14 14h3M7 17h3"/></svg>Temporadas</button>');
  if(seasonActive){if(seasonWork?.s===session)seasonHome();else seasonEditor();}
 };
@@ -275,6 +283,7 @@ document.addEventListener('click',async e=>{
  const button=e.target.closest('[data-season]');if(!button||button.disabled||busy||$('#ok')?.disabled&&dlg.open)return;
  const op=button.dataset.season,key=button.dataset.index,i=Number(key);button.disabled=true;
  try{
+  check(!familyOnly(),'Esta área exige uma conta de administrador.');
   seasonRemember();
   if(op==='open-month')await seasonOpenMonth();
   else if(op==='section'){seasonSection=key;seasonHome();$('#season-content').scrollIntoView({block:'start',behavior:'smooth'});}

@@ -1,6 +1,6 @@
 'use strict';
 // Admin 1.6: versioned declarations, earned proofs and an owner-only clean start.
-let journeyActive=false,journeyWork=null,journeyLoading=false;
+let journeyActive=false,journeyWork=null,journeyLoading=false,journeyError='';
 const journeyMetrics=['owned','level','care','careDays','missions','discoveries','minigames','collection','birthday','anniversary'];
 const journeyMetricNames=['Itens adquiridos','Nível do pet','Quantidade de cuidados','Dias com cuidados','Missões concluídas','Descobertas','Etapas dos minijogos (máximo 18)','Coleção conquistada (ID)','Aniversário da criança','Aniversário de chegada do pet'];
 const journeyKinds=['collection','medal','event'];
@@ -38,8 +38,8 @@ function journeyDirty(){return journeyWork&&journeyWork.s===session&&JSON.string
 async function journeyOpen(){
  journeyActive=true;seasonActive=false;
  if(!journeyWork||journeyWork.s!==session){
-  const s=session;journeyLoading=true;journeyRender();
-  try{const docs=s?await listDocs(s,'journey'):[];check(s===session,'A conexão mudou.');const rows=docs.map(doc=>({id:docId(doc),data:dataOf(doc),doc}));journeyWork={s,rows,original:clone(rows)};}finally{journeyLoading=false;}
+  const s=session;journeyLoading=true;journeyError='';journeyRender();
+  try{const docs=s?await listDocs(s,'journey'):[];check(s===session,'A conexão mudou.');const rows=docs.map(doc=>({id:docId(doc),data:dataOf(doc),doc}));journeyWork={s,rows,original:clone(rows)};}catch(e){journeyError=e.message;journeyWork=null;}finally{journeyLoading=false;}
  }
  journeyRender();
 }
@@ -48,6 +48,7 @@ function journeyRender(){
  $('nav').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.journey==='open'));
  $('header').innerHTML='<div class=row><span class="badge '+(session?'live':'')+'">'+(session?'● '+esc(session.project):'Demonstração local')+'</span><small>Jornada · '+(journeyDirty()?'rascunho':'sem alterações pendentes')+'</small></div>';
  if(journeyLoading){$('article').innerHTML='<h1>Jornada</h1><p>Carregando…</p>';return;}
+ if(journeyError){$('article').innerHTML='<h1>Jornada</h1><div class=card role=alert><h2>Não foi possível carregar as conquistas</h2><p>'+esc(journeyError)+'</p><p>Se aparecer PERMISSION_DENIED, confira se as regras Firestore desta versão foram publicadas no mesmo projeto Firebase. Depois, entre novamente e tente carregar.</p>'+jb('Tentar novamente','open')+'</div>';return;}
  const w=journeyWork;if(!w)return;
  $('article').innerHTML='<h1>Coleções, medalhas e celebrações</h1><p class=sub>Programe metas, surpresas e presentes. Cada presente é recebido uma única vez por perfil; aniversários podem ser recebidos uma vez por ano.</p><div class=row>'+jb('+ Criar','edit')+jb('Carregar sugestões','samples')+jb('Exportar rascunho','export')+jb(session?'Revisar e publicar':'Revisar e exportar','review')+'</div>'+
  '<p>Itens e imagens vêm do catálogo. Coleções sazonais usam o mês informado. Retire uma conquista de circulação desmarcando “Ativa”; as conquistas antigas continuam na linha do tempo.</p>'+
@@ -133,11 +134,12 @@ async function resetExecute(w){
  resetWork=null;journeyWork=null;
 }
 const journeyDrawPrevious=draw;
-draw=function(){journeyDrawPrevious();$('nav').insertAdjacentHTML('beforeend',jb('Jornada','open'));if(journeyActive)journeyRender();};
+draw=function(){journeyDrawPrevious();if(familyOnly()){journeyActive=false;return;}$('nav').insertAdjacentHTML('beforeend',jb('Jornada','open'));if(journeyActive)journeyRender();};
 document.addEventListener('click',e=>{const x=e.target.closest('[data-op]');if(x&&(x.dataset.op.startsWith('tab:')||['season','leave','forget'].includes(x.dataset.op)))journeyActive=false;},true);
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-journey]');if(!b||b.disabled||busy||dlg.open)return;b.disabled=true;
  try{
+  check(!familyOnly(),'Esta área exige uma conta de administrador.');
   const op=b.dataset.journey,id=b.dataset.id;
   if(op==='open')await journeyOpen();else if(op==='edit')journeyEdit(id);else if(op==='review')journeyReview();else if(op==='export')journeyExport();else if(op==='reset-open')await resetOpen();
   else if(op==='samples'){for(const sample of journeySamples())if(!journeyWork.rows.some(x=>x.id===sample.id)){const {id,...data}=sample;journeyWork.rows.push({id,data,doc:null});}journeyRender();}

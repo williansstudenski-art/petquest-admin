@@ -1,0 +1,589 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function adult(uid) { return request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true; }
+  function verified() { return request.auth != null && request.auth.token.email_verified == true; }
+  function manager(uid) { return adult(uid) || (verified() && exists(/databases/$(database)/documents/adultMembers/$(request.auth.uid)) && get(/databases/$(database)/documents/adultMembers/$(request.auth.uid)).data.owner == uid); }
+  function childAuth() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous'; }
+  function linked(owner, child) { return childAuth() && exists(/databases/$(database)/documents/deviceLinks/$(request.auth.uid)) && get(/databases/$(database)/documents/deviceLinks/$(request.auth.uid)).data.owner == owner && get(/databases/$(database)/documents/deviceLinks/$(request.auth.uid)).data.child == child; }
+  function activeAfter(owner, child) {
+   return getAfter(/databases/$(database)/documents/families/$(owner)/profiles/$(child)).data.get('deleting',0) == 0;
+  }
+  function removing(owner, child) {
+   return adult(owner) && get(/databases/$(database)/documents/families/$(owner)/profiles/$(child)).data.get('deleting',0) in [1,2];
+  }
+  function editor() {
+   return verified() && request.auth.token.firebase.sign_in_provider == 'password'
+    && get(/databases/$(database)/documents/panelAdmins/$(request.auth.uid)).data.enabled == true;
+  }
+  match /panelAdmins/{admin} { allow get: if adult(admin); }
+  match /public/{id} {
+   allow get: if id in ['game','android','arcade'];
+   allow create, update: if editor() && (
+    (id == 'game' && request.resource.data.keys().hasOnly(['labels','prices','bonus','animals','images','ideas','phrases','words','prizes','searchOffset','sequenceOffset','placements','itemMeta']) && request.resource.data.get('placements',{}) is map && request.resource.data.get('itemMeta',{}) is map
+      && request.resource.data.get('bonus',10) is int && request.resource.data.get('bonus',10) >=1 && request.resource.data.get('bonus',10)<=100
+      && request.resource.data.get('prices',{}) is map && request.resource.data.get('labels',{}) is map
+      && request.resource.data.get('images',{}) is map && request.resource.data.get('images',{}).size()<=48
+      && request.resource.data.get('animals',[]) is list && request.resource.data.get('animals',[]).size()<=26
+      && request.resource.data.get('ideas',[]) is list && request.resource.data.get('prizes',{}) is map
+      && request.resource.data.get('words',['A']) is list && request.resource.data.get('words',['A']).size()>0
+      && request.resource.data.get('phrases',['A']) is list && request.resource.data.get('phrases',['A']).size()>0
+      && request.resource.data.get('searchOffset',0) in [-2,-1,0,1,2] && request.resource.data.get('sequenceOffset',0) in [-2,-1,0,1,2])
+    || (id=='android' && validVersion(request.resource.data))
+    || (id=='arcade' && validArcade(request.resource.data))
+   );
+   function validArcade(d) {
+    return d.keys().hasOnly(['schema','month','title','games']) && d.schema == 1
+     && d.month is string && d.month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
+     && d.title is string && d.title.size()>0 && d.title.size()<=80
+     && d.games is list && d.games.size()<=20;
+   }
+   function validVersion(d) {
+    return d.keys().hasOnly(['name','code','minimum','url','notes','sha256'])
+     && d.name is string && d.name.size()>0 && d.name.size()<=48 && d.notes is string && d.notes.size()<=2000
+     && d.code is int && d.minimum is int && d.code>0 && d.minimum>=0 && d.minimum<=d.code
+     && d.sha256.matches('^[a-f0-9]{64}$')
+     && d.url.matches('^https://github[.]com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/releases/download/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+[.]apk$')
+     && (resource == null || d.code > resource.data.code || (d.code == resource.data.code && d.sha256 == resource.data.sha256 && d.url == resource.data.url));
+   }
+  }
+
+  match /seasons/{month} {
+   allow get: if month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$');
+   allow create, update: if editor() && month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
+    && request.resource.data.keys().hasOnly(['title','skills','arcade','boosts','hints','hintsEnabled','hintEvery'])
+    && request.resource.data.title is string && request.resource.data.title.size()>0 && request.resource.data.title.size()<=80
+    && request.resource.data.skills is list && request.resource.data.skills.size()<=8
+    && request.resource.data.get('arcade',{}) is map
+    && request.resource.data.get('hintsEnabled',true) is bool
+    && request.resource.data.get('hintEvery',1) is int && request.resource.data.get('hintEvery',1)>=1 && request.resource.data.get('hintEvery',1)<=20
+    && request.resource.data.get('hints',[]) is list && request.resource.data.get('hints',[]).size()<=24
+    && request.resource.data.get('boosts',[]) is list && request.resource.data.get('boosts',[]).size()<=8;
+  }
+  match /journey/{id} {
+   function valid(d){
+    return id.matches('^[a-z][a-z0-9_]{0,31}$')
+     && d.keys().hasOnly(['title','kind','metric','target','reference','items','month','secret','enabled','coins','xp','item','message','image'])
+     && d.title is string && d.title.size()>0 && d.title.size()<=60
+     && d.kind in ['collection','medal','event']
+     && d.metric in ['owned','level','care','careDays','missions','discoveries','minigames','collection','birthday','anniversary']
+     && (d.kind!='collection' || d.metric=='owned')
+     && d.target is int && d.target>=1 && d.target<=1000000 && (d.metric!='level' || d.target<=100)
+     && d.reference is string && (d.reference=='' || d.reference.matches('^[a-z][a-z0-9_]{0,31}$'))
+     && (d.metric!='collection' || (d.reference!='' && d.reference!=id))
+     && d.items is list && d.items.size()<=12 && d.items.toSet().size()==d.items.size() && (d.metric!='owned' || d.items.size()>0)
+     && d.month is string && (d.month=='' || d.month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$'))
+     && (!(d.metric in ['birthday','anniversary']) || d.month=='')
+     && d.secret is bool && d.enabled is bool
+     && d.coins is int && d.coins>=0 && d.coins<=999 && d.xp is int && d.xp>=0 && d.xp<=999
+     && d.item is string && (d.item=='' || d.item.matches('^[a-z][a-z0-9_]{0,31}$'))
+     && d.message is string && d.message.size()<=180
+     && d.image is string && d.image.size()<=150000 && (d.image=='' || d.image.matches('^[a-zA-Z0-9+/]+=*$'));
+   }
+   allow read: if true;
+   allow create, update: if editor() && valid(request.resource.data);
+   // Retire entries with enabled=false, preserving earned proofs.
+  }
+  match /families/{uid} {
+   allow get: if manager(uid);
+   allow create: if adult(uid) && request.resource.data.keys().hasAll(['ownerUid','schemaVersion','createdAt']) && request.resource.data.keys().hasOnly(['ownerUid','schemaVersion','createdAt']) && request.resource.data.ownerUid == uid && request.resource.data.schemaVersion == 1 && request.resource.data.createdAt == request.time;
+   allow update: if adult(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerName']) && request.resource.data.ownerName is string && request.resource.data.ownerName.size() > 0 && request.resource.data.ownerName.size() <= 80;
+   allow list, delete: if false;
+   match /profiles/{child} {
+    allow get: if manager(uid) || (linked(uid,child) && resource.data.get('deleting',0)==0);
+    allow list: if manager(uid);
+    function participant() { return manager(uid) || (linked(uid,child) && get(/databases/$(database)/documents/families/$(uid)/profiles/$(child)).data.get('deleting',0)==0); }
+    function validName(s) { return s is string && s.size() > 0 && s.size() <= 80; }
+    allow create: if manager(uid) && exists(/databases/$(database)/documents/families/$(uid))
+      && request.resource.data.keys().hasOnly(['name']) && validName(request.resource.data.name);
+    allow update: if manager(uid) && resource.data.get('deleting',0) == 0 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+      && validName(request.resource.data.name);
+
+    allow update: if adult(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleting'])
+      && ((resource.data.get('deleting',0)==0 && request.resource.data.get('deleting',0) in [1,2])
+       || (resource.data.get('deleting',0)==2 && !('deleting' in request.resource.data)));
+    allow delete: if adult(uid) && resource.data.get('deleting',0) == 1;
+    match /{section}/{item} {
+     allow list, delete: if section in ['game','quests','milestones','album','discoveries','arcadeClaims','hints','inventory','careHistory','achievements'] && removing(uid,child);
+    }
+    match /quests/{id} {
+     function valid(d) {
+      return validName(d.title) && d.kind in ['task','activity']
+       && d.coins is int && d.coins >= 0 && d.coins <= 9999
+       && d.xp is int && d.xp >= 0 && d.xp <= 9999
+       && d.minutes is int && d.minutes >= 0 && d.minutes <= 1440
+       && d.coins + d.xp + d.minutes > 0 && d.updated == request.time
+       && (!('bonusXp' in d) || (manager(uid) && d.state=='done' && d.bonusXp is int && d.bonusXp>=1 && d.bonusXp<=20));
+     }
+     function basic(d) {
+      return d.keys().hasOnly(['title','kind','coins','xp','minutes','state','updated']);
+     }
+     function fromTemplate(d) {
+      let t = get(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/quests/$(d.series)).data;
+      return t.state == 'daily' && t.title == d.title && t.kind == d.kind
+       && t.minutes == d.minutes && t.coins == d.coins && t.xp == d.xp;
+     }
+     function today(d) {
+      return d.keys().hasOnly(['title','kind','coins','xp','minutes','state','updated','series','day','bonusXp'])
+       && d.series is string && d.series.matches('^[a-zA-Z0-9]{20}$') && d.day is int
+       && id == d.series + '_' + string(d.day)
+       && request.time.toMillis() >= d.day * 86400000 + 10800000
+       && request.time.toMillis() < (d.day + 1) * 86400000 + 10800000
+       && fromTemplate(d);
+     }
+     function change(before,after) {
+      return resource.data.state == before && request.resource.data.state == after
+       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(after=='done'?['state','updated','bonusXp']:['state','updated']);
+     }
+     allow update: if activeAfter(uid,child) && manager(uid) && resource.data.state == 'done' && resource.data.minutes > 0
+        && !('grantedAt' in resource.data) && request.resource.data.grantedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['grantedAt']);
+     allow read: if participant();
+     allow create: if activeAfter(uid,child) && valid(request.resource.data) && (
+       (manager(uid) && basic(request.resource.data) && request.resource.data.state in ['open','daily']
+          && (request.resource.data.state != 'daily' || id.matches('^[a-zA-Z0-9]{20}$'))) ||
+       (('series' in request.resource.data) && participant() && today(request.resource.data)
+         && (request.resource.data.state == 'pending' || (manager(uid) && request.resource.data.state == 'done'))));
+     allow update: if activeAfter(uid,child) && valid(request.resource.data) && (
+       (participant() && change('open','pending')) ||
+       (manager(uid) && (change('open','done') || change('pending','done') ||
+         (basic(request.resource.data) && (change('pending','open') || change('open','archived') ||
+          (resource.data.kind == request.resource.data.kind && (
+             (resource.data.state == 'open' && request.resource.data.state == 'open') ||
+             (id.matches('^[a-zA-Z0-9]{20}$') && resource.data.state in ['open','daily','paused']
+                && request.resource.data.state in ['daily','paused']))))))));
+     allow delete: if manager(uid) && resource.data.state == 'pending' && 'series' in resource.data;
+    }
+
+    match /milestones/{id} {
+     function validPrize(d) {
+      return d.keys().hasOnly(['level','cents','v']) && d.v == 2 && d.level is int && d.level >= 0 && d.level <= 100
+       && id == string(d.level + 1) && d.cents is int && d.cents > 0 && d.cents <= 9999999;
+     }
+     function earned() {
+      let level = 'v' in resource.data ? resource.data.level : resource.data.level-1;
+      let ref = /databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/curve;
+      let doubleTarget = 'v' in resource.data ? (exists(ref) ? get(ref).data.targets[level]*2 : level*200 + 5*level*(level-1)) : level*200;
+      return doubleTarget == 0 || (exists(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/wallet)
+       && get(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/wallet).data.xp * 2 >= doubleTarget);
+     }
+     allow read: if participant();
+     allow create: if activeAfter(uid,child) && manager(uid) && validPrize(request.resource.data);
+     allow update: if activeAfter(uid,child) && manager(uid) && !('paidAt' in resource.data) && (
+        (!earned() && (validPrize(request.resource.data) ||
+          (!('v' in resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cents'])
+             && request.resource.data.cents is int && request.resource.data.cents>0 && request.resource.data.cents<=9999999))) ||
+        (earned() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paidAt'])
+          && request.resource.data.paidAt == request.time));
+     allow delete: if manager(uid) && !('paidAt' in resource.data) && !earned();
+    }
+
+    function config(){
+     return exists(/databases/$(database)/documents/public/game)
+       ? get(/databases/$(database)/documents/public/game).data : {};
+    }
+    function speciesOK(id){
+      return id is int && id>=0 && id<32 && (id<6 || id<6+config().get('animals',[]).size());
+    }
+    match /game/{wearId} {
+     allow get: if wearId.matches('^wear_[a-z0-9_]{1,32}$') && participant();
+     allow create: if activeAfter(uid,child) && wearId.matches('^wear_[a-z0-9_]{1,32}$') && participant()
+       && request.resource.data.keys().hasOnly(['day','at']) && request.resource.data.at==request.time
+       && request.resource.data.day is int && request.time.toMillis()>=request.resource.data.day*86400000+10800000
+       && request.time.toMillis()<(request.resource.data.day+1)*86400000+10800000
+       && getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/pet).data.wear.split(',').hasAny([wearId.replace('^wear_','')]);
+    }
+    match /game/{arcadeId} {
+     allow get: if arcadeId.matches('^arcade(_[0-9]{4}-[0-9]{2}|Total)_[a-z0-9_-]{1,32}$') && participant();
+     allow create, update: if arcadeId.matches('^arcade(_[0-9]{4}-[0-9]{2}|Total)_[a-z0-9_-]{1,32}$') && activeAfter(uid,child) && manager(uid)
+       && request.resource.data.keys().hasOnly(['count','month','game','days','approvedDays','rewardGiven'])
+       && request.resource.data.get('days',0) is int && request.resource.data.get('approvedDays',[]) is list && request.resource.data.get('approvedDays',[]).size()<=31 && request.resource.data.get('rewardGiven',false) is bool
+       && request.resource.data.count is int && request.resource.data.count>=1 && request.resource.data.count<=100000;
+    }
+    match /arcadeClaims/{claim} {
+     allow read: if participant();
+     allow create: if activeAfter(uid,child) && linked(uid,child)
+       && request.resource.data.keys().hasOnly(['month','game','day','sha','state','at'])
+       && request.resource.data.month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
+       && request.resource.data.game.matches('^[a-z0-9_-]{1,32}$')
+       && request.resource.data.day is int && request.time.toMillis()>=request.resource.data.day*86400000+10800000
+       && request.time.toMillis()<(request.resource.data.day+1)*86400000+10800000
+       && claim==request.resource.data.month+'_'+request.resource.data.game+'_'+string(request.resource.data.day)
+       && request.resource.data.sha.matches('^[a-f0-9]{64}$') && request.resource.data.state=='pending' && request.resource.data.at==request.time;
+     allow update: if activeAfter(uid,child) && manager(uid) && resource.data.state=='pending'
+       && request.resource.data.state in ['approved','rejected'] && request.resource.data.reviewed==request.time
+       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','reviewed']);
+    }
+    match /game/{hintLedger} {
+     allow get: if hintLedger.matches('^hint_[0-9]{4}-[0-9]{2}$') && participant();
+     allow create, update: if hintLedger.matches('^hint_[0-9]{4}-[0-9]{2}$') && activeAfter(uid,child) && manager(uid)
+      && request.resource.data.keys().hasOnly(['credits','cursor']) && request.resource.data.credits is int
+      && request.resource.data.credits>=1 && request.resource.data.cursor is int && request.resource.data.cursor>=0 && request.resource.data.cursor<=24;
+    }
+    match /hints/{id} {
+     allow read: if participant();
+     allow create: if activeAfter(uid,child) && manager(uid)
+      && request.resource.data.keys().hasOnly(['month','hint','text','skill','read','quest','at'])
+      && request.resource.data.month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
+      && request.resource.data.hint.matches('^[a-z0-9_-]{1,32}$')
+      && id==request.resource.data.month+'_'+request.resource.data.hint
+      && request.resource.data.text is string && request.resource.data.text.size()>0 && request.resource.data.text.size()<=160
+      && request.resource.data.skill is string && request.resource.data.skill.size()<=32
+      && request.resource.data.read==false && request.resource.data.at==request.time
+      && getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/quests/$(request.resource.data.quest)).data.state=='done';
+     allow update: if activeAfter(uid,child) && participant() && request.resource.data.read==true
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+    }
+    match /inventory/{id} {
+     function qty(d){return d.keys().hasOnly(['qty']) && d.qty is int && d.qty>=0 && d.qty<=9999;}
+     function linkedTrade(){
+      let before=get(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/wallet).data;
+      let after=getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/wallet).data;
+      let old=resource==null?0:resource.data.qty;
+      let meta=config().get('itemMeta',{}).get(id,{});
+      return linked(uid,child) && after.get('item','')==id && meta.get('consumable',false)==true && (
+       (request.resource.data.qty==old+1 && after.coins<before.coins) ||
+       (request.resource.data.qty==old-1 && getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/care).data.at==request.time && getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/care).data.lastItem==id));
+     }
+     allow read: if participant();
+     allow create, update: if activeAfter(uid,child) && qty(request.resource.data) && (manager(uid)||linkedTrade());
+    }
+    match /game/bonus {
+     allow get: if participant();
+     allow create, update: if activeAfter(uid,child) && manager(uid)
+       && request.resource.data.keys().hasOnly(['day','used'])
+       && request.resource.data.day is int && request.time.toMillis()>=request.resource.data.day*86400000+10800000
+       && request.time.toMillis()<(request.resource.data.day+1)*86400000+10800000
+       && request.resource.data.used is int && request.resource.data.used>=0 && request.resource.data.used<=20;
+    }
+    match /discoveries/{id} {
+     allow read: if participant();
+     allow create: if activeAfter(uid,child) && manager(uid)
+        && request.resource.data.keys().hasOnly(['month','title','skill','at'])
+        && request.resource.data.month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
+        && request.resource.data.skill.matches('^[a-z0-9_-]{1,32}$')
+        && id==request.resource.data.month+'_'+request.resource.data.skill
+        && request.resource.data.title is string && request.resource.data.title.size()>0 && request.resource.data.title.size()<=60
+        && request.resource.data.at==request.time;
+    }
+    match /album/{photo} {
+     allow read: if participant();
+     allow create: if activeAfter(uid,child) && participant()
+       && request.resource.data.keys().hasOnly(['name','color','species','wear','stage','level','evolution','image','at'])
+       && validName(request.resource.data.name) && request.resource.data.name.size()<=22
+       && request.resource.data.color in [0,1,2] && speciesOK(request.resource.data.species)
+       && request.resource.data.wear is string && request.resource.data.wear.size()<=4096
+       && request.resource.data.stage in [0,1,2,3] && request.resource.data.level is int
+       && request.resource.data.level>=0 && request.resource.data.level<=100
+       && (!('image' in request.resource.data) || (request.resource.data.image is string && request.resource.data.image.size()<=150000 && request.resource.data.image.matches('^[a-zA-Z0-9+/]+=*$')))
+       && request.resource.data.evolution is bool && request.resource.data.at==request.time
+       && (!request.resource.data.evolution || photo=='evolution_'+string(request.resource.data.stage));
+    }
+    function journeyState(id){
+     let path=/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/$(id);
+     return exists(path)?get(path).data:{};
+    }
+    function localTime(){return request.time-duration.value(3,'h');}
+    function journeyActive(c){
+     return c.enabled && (c.month=='' || (int(c.month.split('-')[0])==localTime().year() && int(c.month.split('-')[1])==localTime().month()));
+    }
+    function journeyLevel(n){
+     let curve=journeyState('curve');
+     let target=curve.get('targets',[]).size()==101?curve.targets[n]:100*n+int(5*n*(n-1) / 2);
+     return journeyState('wallet').get('xp',0)>=target;
+    }
+    function dateMatches(d){
+     return d.matches('^[0-9]{2}-[0-9]{2}$') && int(d.split('-')[0])==localTime().month() && int(d.split('-')[1])==localTime().day();
+    }
+    function anniversary(){
+     let day=journeyState('journeyDates').get('adopted',-1);
+     let date=timestamp.value(day*86400000+43200000);
+     return day>=0 && request.time.toMillis()>=(day+1)*86400000+10800000
+      && date.month()==localTime().month() && date.day()==localTime().day();
+    }
+    function journeyEligible(c){
+     return journeyActive(c) && (
+      (c.metric=='owned' && journeyState('wallet').get('owned',[]).hasAll(c.items)) ||
+      (c.metric=='level' && journeyLevel(c.target)) ||
+      (c.metric=='care' && journeyState('careStats').get('total',0)>=c.target) ||
+      (c.metric=='careDays' && journeyState('careStats').get('days',0)>=c.target) ||
+      (c.metric=='missions' && journeyState('journeyProgress').get('missions',0)>=c.target) ||
+      (c.metric=='discoveries' && journeyState('journeyProgress').get('discoveries',0)>=c.target) ||
+      (c.metric=='minigames' && journeyState('puzzles').get('search',0)+journeyState('puzzles').get('sequence',0)>=c.target*3) ||
+      (c.metric=='collection' && exists(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/achievements/$(c.reference))
+        && get(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/achievements/$(c.reference)).data.kind=='collection') ||
+      (c.metric=='birthday' && dateMatches(journeyState('journeyDates').get('birthday',''))) ||
+      (c.metric=='anniversary' && anniversary()));
+    }
+    function proofOK(id,d){
+     let c=get(/databases/$(database)/documents/journey/$(d.config)).data;
+     let yearly=c.metric in ['birthday','anniversary'];
+     return d.keys().hasOnly(['config','title','kind','coins','xp','item','cycle','at'])
+      && d.config.matches('^[a-z][a-z0-9_]{0,31}$') && d.at==request.time
+      && id==d.config+(yearly?'_'+string(localTime().year()):'')
+      && d.cycle==(yearly?localTime().year():0)
+      && d.title==c.title && d.kind==c.kind && d.coins==c.coins && d.xp==c.xp && d.item==c.item
+      && journeyEligible(c);
+    }
+    match /achievements/{id} {
+     allow read: if participant();
+     allow create: if activeAfter(uid,child) && participant() && proofOK(id,request.resource.data)
+      && getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/wallet).data.journey==id
+      && journeyPayout(journeyState('wallet'),getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/wallet).data);
+    }
+    function journeyPayout(a,b){
+     let id=b.get('journey','');
+     let ref=/databases/$(database)/documents/families/$(uid)/profiles/$(child)/achievements/$(id);
+     let d=getAfter(ref).data;
+     let permanent=d.item=='' || (!(d.item in ['food','energy_food']) && (d.item in ['bow','cap','crown','item_ball','item_medal','item_scarf'] || d.item in config().get('labels',{}))
+       && !config().get('itemMeta',{}).get(d.item,{}).get('consumable',false));
+     return id.matches('^[a-z][a-z0-9_]{0,36}$') && !exists(ref) && d.at==request.time && proofOK(id,d)
+      && permanent && b.coins==a.get('coins',0)+d.coins && b.xp==a.get('xp',0)+d.xp
+      && b.owned==(d.item=='' || d.item in a.get('owned',[])?a.get('owned',[]):a.get('owned',[]).concat([d.item]))
+      && b.get('food',0)==a.get('food',0) && b.get('energyFood',0)==a.get('energyFood',0)
+      && b.get('day',-1)==a.get('day',-1) && b.get('wins',[])==a.get('wins',[])
+      && !('item' in b);
+    }
+    match /game/journeyProgress {
+     allow get: if participant();
+     allow create, update: if activeAfter(uid,child) && manager(uid)
+      && request.resource.data.keys().hasOnly(['missions','discoveries'])
+      && request.resource.data.missions is int && request.resource.data.missions>=0
+      && request.resource.data.discoveries is int && request.resource.data.discoveries>=0;
+    }
+    match /game/journeyDates {
+     function valid(d){return d.keys().hasOnly(['birthday','adopted'])
+      && d.birthday is string && (d.birthday=='' || d.birthday.matches('^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'))
+      && d.adopted is int && d.adopted>= -1 && d.adopted<=int((request.time.toMillis()-10800000) / 86400000);}
+     allow get: if participant();
+     allow create, update: if activeAfter(uid,child) && manager(uid) && valid(request.resource.data);
+     allow create: if activeAfter(uid,child) && linked(uid,child) && valid(request.resource.data)
+      && request.resource.data.birthday=='' && request.resource.data.adopted==int((request.time.toMillis()-10800000) / 86400000)
+      && !exists(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/pet)
+      && existsAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/pet);
+    }
+    match /game/careStats {
+     function inc(a,b,key,action){return b[key] is int && b[key]==a.get(key,0)+(key==action?1:0);}
+     function valid(a,b){
+      let c=getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/care).data;
+      let h=getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/careHistory/$(string(b.total))).data;
+      return b.keys().hasOnly(['total','days','lastDay','at','play','love','rest','clean','feed','energyMeal'])
+       && b.at==request.time && c.at==request.time && h.at==request.time && h.sequence==b.total && h.action==c.last
+       && b.total is int && b.total==a.get('total',0)+1 && b.total<=2000000000
+       && b.lastDay==c.day && b.days is int && b.days==a.get('days',0)+(a.get('lastDay',-1)==c.day?0:1)
+       && inc(a,b,'play',c.last) && inc(a,b,'love',c.last) && inc(a,b,'rest',c.last)
+       && inc(a,b,'clean',c.last) && inc(a,b,'feed',c.last) && inc(a,b,'energyMeal',c.last);
+     }
+     allow get: if participant();
+     allow create: if activeAfter(uid,child) && participant() && valid({},request.resource.data);
+     allow update: if activeAfter(uid,child) && participant() && valid(resource.data,request.resource.data);
+    }
+    match /careHistory/{id} {
+     allow read: if participant();
+     allow create: if activeAfter(uid,child) && participant()
+      && request.resource.data.keys().hasOnly(['action','item','day','sequence','at'])
+      && request.resource.data.at==request.time && request.resource.data.sequence is int && id==string(request.resource.data.sequence)
+      && getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/careStats).data.total==request.resource.data.sequence
+      && getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/careStats).data.at==request.time
+      && request.resource.data.sequence==journeyState('careStats').get('total',0)+1
+      && request.resource.data.action==getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/care).data.last
+      && request.resource.data.item==getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/care).data.get('lastItem','')
+      && request.resource.data.day==getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/care).data.day
+      && getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/care).data.at==request.time;
+    }
+    match /game/care {
+     function add(n,x){return n+x>100?100:n+x;}
+     function statOK(d,k,previous,effects){
+      let elapsed=d.day-previous.day;
+      let base=elapsed>0 && previous[k]>70?70:previous[k];
+      let steps=previous[k]>70?elapsed-1:elapsed;
+      let decayed=elapsed>0?base-10*steps:base;
+      return d[k] is int && d[k]>=25 && d[k]<=100
+       && d[k]==add(decayed<25?25:decayed,effects.get(k,0));
+     }
+     function actionOwned(d,meta){
+      let id=d.get('lastItem','');
+      return meta.get('consumable',false) ?
+       getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/inventory/$(id)).data.qty==get(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/inventory/$(id)).data.qty-1 :
+       get(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/wallet).data.owned.hasAny([id]);
+     }
+     function careOK(d){
+      let id=d.get('lastItem','');
+      let meta=config().get('itemMeta',{}).get(id,{});
+      let dynamic=id!='' && meta.get('action','')==d.last;
+      let effects=dynamic?meta.get('effects',{}):{
+        'happy':d.last=='play'?(id=='item_ball'?25:15):d.last=='love'?20:0,
+        'energy':d.last=='rest'?20:d.last=='feed'?5:d.last=='energyMeal'?30:0,
+        'hygiene':d.last=='clean'?20:0,'satiety':d.last=='feed'?20:d.last=='energyMeal'?10:0};
+      let previous=resource==null?{'day':d.day,'happy':70,'energy':70,'hygiene':70,'satiety':70}:resource.data;
+      return d.keys().hasOnly(['day','last','lastItem','happy','energy','hygiene','satiety','at'])
+       && d.day is int && request.time.toMillis()>=d.day*86400000+10800000 && request.time.toMillis()<(d.day+1)*86400000+10800000
+       && d.at==request.time && d.last in ['play','love','rest','clean','feed','energyMeal']
+       && d.day>=previous.day
+       && statOK(d,'happy',previous,effects) && statOK(d,'energy',previous,effects)
+       && statOK(d,'hygiene',previous,effects) && statOK(d,'satiety',previous,effects)
+       && (id=='' || (dynamic?actionOwned(d,meta):(d.last=='play' && id=='item_ball' && get(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/wallet).data.owned.hasAny(['item_ball']))))
+       && (d.last!='feed' || dynamic || (get(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/wallet).data.get('food',0)==getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/wallet).data.get('food',0)+1))
+       && (d.last!='energyMeal' || dynamic || (get(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/wallet).data.get('energyFood',0)==getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/wallet).data.get('energyFood',0)+1));
+     }
+     allow get: if participant();
+     function initialCare(d){
+      return d.keys().hasOnly(['day','last','happy','energy','hygiene','satiety','at'])
+       && d.day is int && request.time.toMillis()>=d.day*86400000+10800000 && request.time.toMillis()<(d.day+1)*86400000+10800000
+       && d.at==request.time && d.last=='' && d.happy==70 && d.energy==70 && d.hygiene==70 && d.satiety==70;
+     }
+     allow create: if activeAfter(uid,child) && participant() && (initialCare(request.resource.data) || careOK(request.resource.data));
+     allow update: if activeAfter(uid,child) && participant() && careOK(request.resource.data);
+    }
+    match /game/curve {
+     allow get: if participant();
+     allow create, update: if activeAfter(uid,child) && manager(uid)
+       && request.resource.data.keys().hasOnly(['targets']) && request.resource.data.targets is list
+       && request.resource.data.targets.size()==101 && request.resource.data.targets[0]==0
+       && request.resource.data.targets[100] is int && request.resource.data.targets[100]>0
+       && request.resource.data.targets[100]<=100000000;
+    }
+    match /game/puzzles {
+     function dayOK(day){return day is int && request.time.toMillis()>=day*86400000+10800000 && request.time.toMillis()<(day+1)*86400000+10800000;}
+     function nextPoint(n){return n<24?3*(int(n / 3)+1):27;}
+     function advance(a,b){
+      let x=b.get('search',0)-a.get('search',0);let y=b.get('sequence',0)-a.get('sequence',0);
+      return b.keys().hasOnly(['search','sequence','searchDay','sequenceDay']) && b.get('search',0) is int && b.get('sequence',0) is int && (
+       (x>0 && y==0 && b.search==nextPoint(a.get('search',0)) && dayOK(b.searchDay) && b.searchDay>a.get('searchDay',-1) && b.get('sequenceDay',-1)==a.get('sequenceDay',-1)) ||
+       (y>0 && x==0 && b.sequence==nextPoint(a.get('sequence',0)) && dayOK(b.sequenceDay) && b.sequenceDay>a.get('sequenceDay',-1) && b.get('searchDay',-1)==a.get('searchDay',-1)));
+     }
+     allow get: if participant();
+     allow create: if activeAfter(uid,child) && linked(uid,child) && advance({},request.resource.data);
+     allow update: if activeAfter(uid,child) && linked(uid,child) && advance(resource.data,request.resource.data);
+    }
+    match /game/rewards {
+     function value(n){return n is int && n>=0 && n<=999;}
+     function schema(d){
+      return d.keys().hasOnly(['limit','c0','x0','c5','x5']) && d.limit is int && d.limit>=0 && d.limit<=2
+       && value(d.c0) && value(d.x0) && value(d.c5) && value(d.x5);
+     }
+     allow get: if participant();
+     allow create, update: if activeAfter(uid,child) && manager(uid) && schema(request.resource.data);
+    }
+    function settings(){
+     return exists(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/rewards)
+      ? get(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/rewards).data : {};
+    }
+    match /game/wallet {
+     function valid(d){
+      return d.keys().hasOnly(['coins','xp','owned','food','energyFood','day','wins','item','journey']) && d.coins is int && d.coins>=0
+       && d.xp is int && d.xp>=0 && d.owned is list && d.get('food',0) is int && d.get('food',0)>=0
+       && d.get('energyFood',0) is int && d.get('energyFood',0)>=0 && d.get('day',-1) is int && d.get('wins',[]) is list && d.get('wins',[]).size()<=5;
+     }
+     function price(key){
+      let defaults={'bow':15,'cap':30,'crown':60,'food':30,'energy_food':50,'item_ball':30};
+      let meta=config().get('itemMeta',{}).get(key,{});
+      return meta.get('exclusive',false) || request.time.toMillis()<meta.get('releaseDay',-1000000)*86400000+10800000
+       || request.time.toMillis()>=meta.get('endDay',1000000)*86400000+10800000 ? 0 : config().get('prices',{}).get(key,defaults.get(key,0));
+     }
+     function buy(a,b){
+      let key=b.owned[b.owned.size()-1];
+      return key is string && !(key in ['food','energy_food']) && !(key in a.owned) && b.owned==a.owned.concat([key])
+       && price(key)>0 && b.coins==a.coins-price(key) && b.xp==a.xp && b.get('food',0)==a.get('food',0);
+     }
+     function dynamicTrade(a,b){
+      let id=b.get('item','');let meta=config().get('itemMeta',{}).get(id,{});
+      let path=/databases/$(database)/documents/families/$(uid)/profiles/$(child)/inventory/$(id);
+      let old=exists(path)?get(path).data.qty:0;let next=getAfter(path).data.qty;
+      return id.matches('^item_[a-z0-9_]{1,27}$') && meta.get('consumable',false)==true && b.owned==a.owned
+       && b.get('food',0)==a.get('food',0) && b.get('energyFood',0)==a.get('energyFood',0)
+       && b.get('day',-1)==a.get('day',-1) && b.get('wins',[])==a.get('wins',[]) && (
+        (next==old+1 && price(id)>0 && b.coins==a.coins-price(id) && b.xp==a.xp) ||
+        (next==old-1 && b.coins==a.coins && b.xp==a.xp+meta.get('effects',{}).get('xp',0)
+         && getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/care).data.at==request.time
+         && getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/care).data.lastItem==id));
+     }
+     function trade(a,b){
+      let change=b.get('food',0)-a.get('food',0);
+      let energy=b.get('energyFood',0)-a.get('energyFood',0);
+      return b.get('wins',[])==a.get('wins',[]) && b.get('day',-1)==a.get('day',-1) && (
+         (energy==0 && ((b.owned==a.owned && (
+          (change==1 && price('food')>0 && b.coins==a.coins-price('food') && b.xp==a.xp) ||
+          (change== -1 && b.coins==a.coins && b.xp==a.xp+config().get('bonus',10)))) ||
+         (b.owned.size()==a.owned.size()+1 && buy(a,b)))) ||
+         (change==0 && b.owned==a.owned && b.xp==a.xp && ((energy==1 && price('energy_food')>0 && b.coins==a.coins-price('energy_food')) || (energy== -1 && b.coins==a.coins && getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/care).data.at==request.time && getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/care).data.last=='energyMeal'))));
+     }
+     function award(a,b){
+      let day=b.get('day',-1);
+      let last=a.get('day',-1);
+      let old=day==last?a.get('wins',[]):[];
+      let wins=b.get('wins',[]);
+      let cfg=settings();
+      let key=wins.size()>0?wins[wins.size()-1]:'';
+      let c=cfg.get('c'+key,5);
+      let x=cfg.get('x'+key,5);
+      return day>=last && request.time.toMillis()>=day*86400000+10800000
+       && request.time.toMillis()<(day+1)*86400000+10800000
+       && wins.size()==old.size()+1 && wins==old.concat([key]) && !(key in old) && wins.size()<=2 && wins.size()<=cfg.get("limit",2)
+       && key in ['0','5'] && b.owned==a.owned && b.get('food',0)==a.get('food',0)
+       && b.get('energyFood',0)==a.get('energyFood',0) && c+x>0 && b.coins==a.coins+c && b.xp==a.xp+x;
+     }
+     allow get: if participant();
+     allow create: if activeAfter(uid,child) && valid(request.resource.data) && (manager(uid) ||
+        (linked(uid,child) && (request.resource.data.get('journey','')!=''?journeyPayout({},request.resource.data):award({'coins':0,'xp':0,'owned':[]},request.resource.data))));
+     allow update: if activeAfter(uid,child) && valid(request.resource.data)
+       && (!('energyFood' in resource.data) || 'energyFood' in request.resource.data)
+       && (!('food' in resource.data) || request.resource.data.keys().hasAll(['food','wins','day']))
+       && (manager(uid) || (linked(uid,child) && (
+         request.resource.data.get('journey','')!='' ? journeyPayout(resource.data,request.resource.data) :
+         (request.resource.data.get('item','')!='' ? dynamicTrade(resource.data,request.resource.data) :
+          (award(resource.data,request.resource.data) || trade(resource.data,request.resource.data))))));
+    }
+    match /game/pet {
+     function validPet(d) {
+      return d.keys().hasOnly(['name','color','wear','species','changes','request','personality'])
+       && (!('personality' in d) || d.personality in ['Brincalhão','Carinhoso','Aventureiro','Curioso','Sonolento','Estiloso'])
+       && validName(d.name) && d.name.size()<=22 && d.color is int && d.color>=0 && d.color<=2
+       && (d.wear=='' || (d.wear is string && d.wear.size()<=4096
+        && d.wear.split(',').toSet().size()==d.wear.split(',').size()
+        && get(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/wallet).data.owned.hasAll(d.wear.split(','))));
+     }
+     function modify(a,b){
+      let changes=a.get('changes',0);
+      let same=a.get('species',0)==b.get('species',0);
+      return (same && b.get('changes',0)==changes && (!('request' in b) ||
+          (changes==0 && speciesOK(b.request) && b.request!=a.get('species',0))))
+        || (!same && changes==0 && manager(uid) && b.changes==1 && speciesOK(b.species) && !('request' in b));
+     }
+     allow get: if participant();
+     allow create: if activeAfter(uid,child) && participant() && validPet(request.resource.data) && speciesOK(request.resource.data.species)
+       && request.resource.data.get('changes',0)==0 && !('request' in request.resource.data);
+     allow update: if activeAfter(uid,child) && participant() && validPet(request.resource.data) && modify(resource.data,request.resource.data)
+       ;
+    }
+   }
+  }
+  match /invites/{code} {
+   allow list: if adult(resource.data.owner);
+   allow delete: if removing(resource.data.owner,resource.data.child);
+   allow create: if manager(request.resource.data.owner) && code.matches('^[A-Za-z0-9_-]{22}$') && request.resource.data.keys().hasAll(['owner','child','created','claimedBy']) && request.resource.data.keys().hasOnly(['owner','child','created','claimedBy']) && request.resource.data.child is string && request.resource.data.created == request.time && request.resource.data.claimedBy == '' && activeAfter(request.resource.data.owner,request.resource.data.child);
+   allow get: if manager(resource.data.owner) || (childAuth() && resource.data.claimedBy == '' && request.time < resource.data.created + duration.value(5,'m'));
+   allow update: if childAuth() && activeAfter(resource.data.owner,resource.data.child) && resource.data.claimedBy == '' && request.time < resource.data.created + duration.value(5,'m') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimedBy']) && request.resource.data.claimedBy == request.auth.uid && !exists(/databases/$(database)/documents/deviceLinks/$(request.auth.uid)) && getAfter(/databases/$(database)/documents/deviceLinks/$(request.auth.uid)).data.invite == code;
+  }
+  match /deviceLinks/{device} {
+   allow get: if (childAuth() && request.auth.uid == device) || manager(resource.data.owner);
+   allow list: if manager(resource.data.owner);
+   allow create: if childAuth() && request.auth.uid == device && request.resource.data.keys().hasAll(['owner','child','invite','model','created']) && request.resource.data.keys().hasOnly(['owner','child','invite','model','created']) && request.resource.data.invite is string && request.resource.data.model is string && request.resource.data.model.size() <= 100 && request.resource.data.created == request.time && get(/databases/$(database)/documents/invites/$(request.resource.data.invite)).data.claimedBy == '' && getAfter(/databases/$(database)/documents/invites/$(request.resource.data.invite)).data.claimedBy == device && request.resource.data.owner == getAfter(/databases/$(database)/documents/invites/$(request.resource.data.invite)).data.owner && request.resource.data.child == getAfter(/databases/$(database)/documents/invites/$(request.resource.data.invite)).data.child;
+   allow delete: if manager(resource.data.owner);
+  }
+  match /adultInvites/{code} {
+   function recipient() { return verified() && request.auth.token.email.lower() == resource.data.email && request.auth.uid != resource.data.owner; }
+   allow create: if adult(request.resource.data.owner) && exists(/databases/$(database)/documents/families/$(request.resource.data.owner)) && code.matches('^[A-Za-z0-9_-]{22}$') && request.resource.data.keys().hasAll(['owner','name','email','relation','created','claimedBy']) && request.resource.data.keys().hasOnly(['owner','name','email','relation','created','claimedBy']) && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80 && request.resource.data.email is string && request.resource.data.email.size() <= 254 && request.resource.data.relation in ['Mãe','Pai','Avó','Avô','Tutor','Outro'] && request.resource.data.created == request.time && request.resource.data.claimedBy == '';
+   allow get: if adult(resource.data.owner) || (recipient() && resource.data.claimedBy == '' && request.time < resource.data.created + duration.value(24,'h'));
+   allow update: if recipient() && resource.data.claimedBy == '' && request.time < resource.data.created + duration.value(24,'h') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimedBy']) && request.resource.data.claimedBy == request.auth.uid && !exists(/databases/$(database)/documents/adultMembers/$(request.auth.uid)) && getAfter(/databases/$(database)/documents/adultMembers/$(request.auth.uid)).data.invite == code;
+  }
+  match /adultMembers/{member} {
+   function invitation() { return get(/databases/$(database)/documents/adultInvites/$(request.resource.data.invite)).data; }
+   allow get: if verified() && (request.auth.uid == member || manager(resource.data.owner));
+   allow list: if manager(resource.data.owner);
+   allow create: if verified() && request.auth.uid == member && request.resource.data.keys().hasAll(['owner','name','email','relation','invite','created']) && request.resource.data.keys().hasOnly(['owner','name','email','relation','invite','created']) && request.resource.data.invite is string && request.resource.data.created == request.time && invitation().claimedBy == '' && invitation().email == request.auth.token.email.lower() && invitation().owner != member && request.time < invitation().created + duration.value(24,'h') && request.resource.data.owner == invitation().owner && request.resource.data.name == invitation().name && request.resource.data.email == invitation().email && request.resource.data.relation == invitation().relation && getAfter(/databases/$(database)/documents/adultInvites/$(request.resource.data.invite)).data.claimedBy == member;
+   allow delete: if adult(resource.data.owner);
+  }
+  match /{document=**} { allow read, write: if false; }
+ }
+}

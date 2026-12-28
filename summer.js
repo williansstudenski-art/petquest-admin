@@ -21,7 +21,13 @@ async function summerLoad(){
  seasonHome();note('Pacote carregado no rascunho. Revise itens, encaixes e publicação.');
 }
 document.addEventListener('click',async event=>{
- const button=event.target.closest('[data-summer=load]');if(!button||button.disabled||busy)return;
+ const button=event.target.closest('[data-summer]');if(!button||button.disabled||busy)return;
  button.disabled=true;
- try{await summerLoad();}catch(error){note(error.message);}finally{button.disabled=false;}
+ try{
+  check(!familyOnly(),'Esta área exige uma conta de administrador.');
+  if(button.dataset.summer==='open'){
+   $('#season-pick').value='2027-01';await seasonOpenMonth();
+  }
+  await summerLoad();
+ }catch(error){note(error.message);}finally{button.disabled=false;}
 });
