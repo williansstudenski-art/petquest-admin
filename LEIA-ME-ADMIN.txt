@@ -1,3 +1,57 @@
+PETQUEST 0.7.3.2 (código 74) / ADMIN 1.6.2 — 28/12/2026
+
+ATUALIZAÇÃO DESTA ENTREGA
+
+LOGIN DO RESPONSÁVEL NO ANDROID
+A captura de tela mostra falha na autenticação antes de abrir a família.
+O aviso antigo reunia falhas diferentes em uma mensagem genérica. Isso não
+permite afirmar que a senha está errada nem que as regras Firestore causaram
+esse erro de login.
+- O erro agora fica visível na própria tela, com orientação para conexão,
+  credenciais recusadas, conta desativada, limite de tentativas ou configuração
+  Firebase rejeitada. Outros códigos de autenticação aparecem para diagnóstico.
+- Botões Entrar e Criar conta ficam desabilitados durante a tentativa.
+- A senha é ocultada corretamente no campo e apagada após login bem-sucedido.
+- Contas existentes continuam podendo entrar com sua senha anterior. O mínimo
+  de 8 caracteres é exigido somente para criar conta.
+- O projeto Firebase permanece petquest-fd661, pacote Android br.com.meupet.
+Não foi feito login na conta real. A causa específica permanece pendente da
+mensagem retornada no aparelho. Não é necessário enviar a senha.
+
+PREPARAÇÃO DO INÍCIO DO ZERO NO PAINEL
+A tela de revisão consultava /game antes do congelamento do perfil, mas as
+regras anteriores só permitiam listar essa coleção após iniciar a limpeza.
+As regras desta versão permitem essa listagem ao titular verificado da família.
+Aparelhos infantis, responsáveis convidados e administradores de outras famílias
+não recebem essa permissão. A exclusão continua dependente do estado de limpeza.
+Uma falha na preparação agora abre uma mensagem persistente e informa que o
+perfil não foi zerado. Nenhuma limpeza real foi executada nesta entrega.
+
+INSTALAÇÃO
+1. Publique o conteúdo COMPLETO de firestore.rules desta entrega no Firestore
+   do projeto petquest-fd661. Esta versão contém a correção específica da
+   listagem /game e substitui as regras fornecidas na entrega 0.7.3.1.
+2. Publique os arquivos do painel Admin 1.6.2 no GitHub Pages e use Ctrl+F5.
+3. No pacote Android, execute ASSINAR_0.7.3.2.bat no Windows com sua chave
+   permanente. Instale o APK por cima da versão atual, sem desinstalar.
+4. Tente entrar como responsável. Se falhar, informe somente a mensagem
+   mostrada abaixo do campo Senha, sem compartilhar a senha.
+5. A preparação do início do zero é opcional e só deve ser usada se você
+   realmente quiser apagar o progresso. A revisão não executa a limpeza;
+   o passo seguinte ainda pede confirmação explícita.
+
+VERIFICAÇÃO
+- Android: assembleDebug, assembleRelease e lintVitalRelease concluídos.
+- LoginErrorsTest: 11 verificações de mensagens e proteção de detalhes.
+- Catálogo Android: exclusão, edição e lista vazia continuam respeitadas.
+- Firestore: 381 verificações no emulador, incluindo leitura prévia pelo titular,
+  negação a terceiros e concorrência de recompensas entre aparelhos.
+- Navegador: regressões de missões, pacote de verão, login web, Jornada e
+  falha de preparação da limpeza; sem escrita remota e com contas simuladas.
+Não houve publicação remota, login na conta real ou teste físico do Android.
+
+REFERÊNCIA DAS CORREÇÕES ANTERIORES
+
 PETQUEST ADMIN 1.6.1 — Android 0.7.3.1 (código 73)
 
 CORREÇÕES

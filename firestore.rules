@@ -104,6 +104,8 @@ service cloud.firestore {
        || (resource.data.get('deleting',0)==2 && !('deleting' in request.resource.data)));
     allow delete: if adult(uid) && resource.data.get('deleting',0) == 1;
     match /{section}/{item} {
+     // Let the verified family owner review game records before confirming a reset.
+     allow list: if section == 'game' && adult(uid);
      allow list, delete: if section in ['game','quests','milestones','album','discoveries','arcadeClaims','hints','inventory','careHistory','achievements'] && removing(uid,child);
     }
     match /quests/{id} {
