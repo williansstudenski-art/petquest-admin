@@ -1,2 +1,37 @@
-PETQUEST ADMIN 1.5 / Android 0.7.2
-Publique o conteúdo deste ZIP na raiz do mesmo site petquest-admin. Inclua seasons.js, hint-credits.js e arcade/templates. Preserve os jogos antigos. Publique também as regras 0.7.2 no Firebase e atualize os aparelhos antes de criar conteúdo novo. Não há publicação automática nesta entrega. O manual completo está no ZIP do projeto.
+PETQUEST ADMIN 1.5.1 — compatível com Android 0.7.2.1
+
+ATUALIZAÇÃO DO PAINEL
+Publique o conteúdo deste ZIP na raiz do mesmo repositório petquest-admin,
+preservando os jogos e arquivos de conteúdo existentes.
+Inclua index.html, seasons.js, seasons.css, hint-credits.js e arcade/.
+Não remova pastas de jogos que você tenha acrescentado ao site.
+Recarregue com Ctrl+F5 e confira Admin 1.5.1 na lateral.
+Esta entrega não publica arquivos automaticamente.
+
+TEMPORADAS
+1. Abra o menu Temporadas (ícone de calendário).
+2. Escolha o mês e clique em Abrir mês.
+3. Informe o nome. Abra um cartão por vez:
+   - Itens da temporada: imagem, aquisição, raridade e uso.
+   - Descobertas e combinações: condições simultâneas e bônus.
+   - Dicas: textos, ordem e frequência de liberação.
+   - Bônus dos acessórios: benefícios temporários enquanto equipado.
+   - Minijogos e presentes: conteúdo, metas e recompensas.
+4. Guarde cada edição no rascunho. Ainda não será enviada ao aplicativo.
+5. Para minijogos, escolha Usar jogo existente ou Criar com modelo.
+   Gerar ou selecionar o HTML não publica esse arquivo. Coloque-o no site
+   no caminho indicado antes de publicar a temporada.
+6. Use Revisar e publicar. Confira o mês, as mudanças e as alterações
+   pendentes do catálogo geral incluídas na mesma operação.
+
+O rascunho permanece nesta aba enquanto ela estiver aberta. Exporte uma
+cópia para guardar os dados antes de fechar ou recarregar. A exportação
+é uma cópia JSON; não substitui a publicação e não há importação de
+temporada nesta versão. A demonstração permite criar e exportar sem login.
+
+Campos técnicos ficam em seções recolhidas. O presente de minijogo mostra
+somente itens exclusivos de conquista. Itens reutilizáveis não dão XP
+por uso; o campo XP aparece apenas em consumíveis.
+
+As regras do Cloud Firestore são as mesmas da versão 0.7.2.
+Os testes desta entrega estão em notas-de-versao no pacote completo.
