@@ -204,16 +204,57 @@ service cloud.firestore {
        && request.resource.data.get('days',0) is int && request.resource.data.get('approvedDays',[]) is list && request.resource.data.get('approvedDays',[]).size()<=31 && request.resource.data.get('rewardGiven',false) is bool
        && request.resource.data.count is int && request.resource.data.count>=1 && request.resource.data.count<=100000;
     }
+    function seasonReceipt(id){return getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/arcadeClaims/$(id)).data;}
+    function seasonGame(c){return get(/databases/$(database)/documents/seasons/$(c.month)).data.arcade.games[c.index];}
+    function seasonBefore(c){
+     let ref=/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/$('arcade_'+c.month+'_'+c.game);
+     return exists(ref)?get(ref).data:{};
+    }
+    function seasonAfter(c){return getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/$('arcade_'+c.month+'_'+c.game)).data;}
+    function seasonGift(c){
+     let old=seasonBefore(c);let g=seasonGame(c);
+     return g.reward!='' && !old.get('rewardGiven',false) && old.get('count',0)+1>=(g.goal<10?10:g.goal) && old.get('days',old.get('count',0))+1>=10;
+    }
+    function seasonClaimOK(id,c){
+     let g=seasonGame(c);
+     let proof=getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/$('minilevel_'+c.game+'_'+string(c.day))).data;
+     let release=g.release.split('-');
+     return c.keys().hasOnly(['month','game','day','sha','state','index','at']) && c.state=='earned' && c.at==request.time
+      && c.index is int && c.index>=0 && c.index<20 && c.game in ['search','sequence']
+      && c.month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
+      && int(c.month.split('-')[0])==localTime().year() && int(c.month.split('-')[1])==localTime().month()
+      && g.id==c.game && g.sha256==c.sha && miniDay(c.day)
+      && timestamp.date(int(release[0]),int(release[1]),int(release[2]))<=localTime()
+      && id==c.month+'_'+c.game+'_'+string(c.day)
+      && proof.at==request.time && proof.source=='season' && seasonAfter(c).receipt==id
+      && getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/wallet).data.arcade==id;
+    }
+    function seasonCountOK(id,n){
+     let c=seasonReceipt(n.receipt);let a=seasonBefore(c);
+     return n.keys().hasOnly(['count','month','game','days','approvedDays','rewardGiven','receipt'])
+      && c.state=='earned' && c.at==request.time && !exists(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/arcadeClaims/$(n.receipt))
+      && id=='arcade_'+c.month+'_'+c.game && n.month==c.month && n.game==c.game
+      && n.count==a.get('count',0)+1 && n.days==a.get('days',a.get('count',0))+1
+      && n.approvedDays==a.get('approvedDays',[]).concat([c.day]) && !(c.day in a.get('approvedDays',[])) && n.approvedDays.size()<=31
+      && n.rewardGiven==(a.get('rewardGiven',false)||seasonGift(c));
+    }
+    function seasonPayout(a,b){
+     let id=b.arcade;let c=seasonReceipt(id);let g=seasonGame(c);let gift=seasonGift(c);
+     let meta=config().get('itemMeta',{}).get(g.reward,{});let owned=a.get('owned',[]);
+     return c.state=='earned' && c.at==request.time && !exists(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/arcadeClaims/$(id))
+      && b.diff(a).affectedKeys().hasOnly(['coins','xp','owned','food','energyFood','day','wins','arcade'])
+      && b.coins==a.get('coins',0)+g.coins && b.xp==a.get('xp',0)+g.xp
+      && b.get('food',0)==a.get('food',0) && b.get('energyFood',0)==a.get('energyFood',0)
+      && b.get('day',-1)==a.get('day',-1) && b.get('wins',[])==a.get('wins',[])
+      && b.owned==(gift&&!meta.get('consumable',false)&&!(g.reward in owned)?owned.concat([g.reward]):owned)
+      && (!gift || meta.get('exclusive',false)) && seasonAfter(c).receipt==id;
+    }
+    match /game/{seasonId} {
+     allow create, update: if seasonId.matches('^arcade_[0-9]{4}-[0-9]{2}_(search|sequence)$') && activeAfter(uid,child) && linked(uid,child) && seasonCountOK(seasonId,request.resource.data);
+    }
     match /arcadeClaims/{claim} {
      allow read: if participant();
-     allow create: if activeAfter(uid,child) && linked(uid,child)
-       && request.resource.data.keys().hasOnly(['month','game','day','sha','state','at'])
-       && request.resource.data.month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
-       && request.resource.data.game.matches('^[a-z0-9_-]{1,32}$')
-       && request.resource.data.day is int && request.time.toMillis()>=request.resource.data.day*86400000+10800000
-       && request.time.toMillis()<(request.resource.data.day+1)*86400000+10800000
-       && claim==request.resource.data.month+'_'+request.resource.data.game+'_'+string(request.resource.data.day)
-       && request.resource.data.sha.matches('^[a-f0-9]{64}$') && request.resource.data.state=='pending' && request.resource.data.at==request.time;
+     allow create: if activeAfter(uid,child) && linked(uid,child) && seasonClaimOK(claim,request.resource.data);
      allow update: if activeAfter(uid,child) && manager(uid) && resource.data.state=='pending'
        && request.resource.data.state in ['approved','rejected'] && request.resource.data.reviewed==request.time
        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','reviewed']);
@@ -249,8 +290,15 @@ service cloud.firestore {
        (request.resource.data.qty==old+1 && after.coins<before.coins) ||
        (request.resource.data.qty==old-1 && getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/care).data.at==request.time && getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/care).data.lastItem==id));
      }
+     function seasonStock(){
+      let w=getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/wallet).data;
+      let c=seasonReceipt(w.arcade);let g=seasonGame(c);
+      return linked(uid,child) && c.state=='earned' && c.at==request.time && seasonGift(c) && g.reward==id
+       && config().get('itemMeta',{}).get(id,{}).get('consumable',false) && request.resource.data.qty==(resource==null?0:resource.data.qty)+1
+       && !exists(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/arcadeClaims/$(w.arcade));
+     }
      allow read: if participant();
-     allow create, update: if activeAfter(uid,child) && qty(request.resource.data) && (manager(uid)||linkedTrade());
+     allow create, update: if activeAfter(uid,child) && qty(request.resource.data) && (manager(uid)||linkedTrade()||seasonStock());
     }
     match /game/bonus {
      allow get: if participant();
@@ -447,18 +495,47 @@ service cloud.firestore {
        && request.resource.data.targets[100] is int && request.resource.data.targets[100]>0
        && request.resource.data.targets[100]<=100000000;
     }
+    function miniBefore(){
+     let path=/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/puzzles;
+     return exists(path)?get(path).data:{};
+    }
+    function miniAfter(){return getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/puzzles).data;}
+    function miniDay(day){return day is int && request.time.toMillis()>=day*86400000+10800000 && request.time.toMillis()<(day+1)*86400000+10800000;}
+    function miniStep(key){
+     let a=miniBefore();let b=miniAfter();let points=a.get(key,0);let last=a.get(key+'Day',-1);
+     let stored=a.get(key+'Wins',last>=0?3:points % 3);let wins=(stored==3?0:stored)+1;
+     let roundId=b[key+'Match'];
+     let receipt=getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/$('miniw_'+key+'_'+roundId)).data;
+     return key in ['search','sequence'] && roundId.matches('^[a-f0-9]{32}$')
+      && b.diff(a).affectedKeys().hasOnly([key,key+'Day',key+'Wins',key+'Level',key+'Match'])
+      && b[key+'Wins']==wins && b[key+'Level']==int(points / 3)+1
+      && b[key]==(wins==3?(points<24?3*(int(points / 3)+1):27):points)
+      && b[key+'Day']==(wins==3?receipt.day:last)
+      && miniDay(receipt.day) && receipt.day>last && receipt.at==request.time
+      && receipt.game==key && receipt.match==roundId && receipt.wins==wins && receipt.level==b[key+'Level'] && receipt.points==b[key]
+      && !exists(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/$('miniw_'+key+'_'+roundId));
+    }
     match /game/puzzles {
-     function dayOK(day){return day is int && request.time.toMillis()>=day*86400000+10800000 && request.time.toMillis()<(day+1)*86400000+10800000;}
-     function nextPoint(n){return n<24?3*(int(n / 3)+1):27;}
-     function advance(a,b){
-      let x=b.get('search',0)-a.get('search',0);let y=b.get('sequence',0)-a.get('sequence',0);
-      return b.keys().hasOnly(['search','sequence','searchDay','sequenceDay']) && b.get('search',0) is int && b.get('sequence',0) is int && (
-       (x>0 && y==0 && b.search==nextPoint(a.get('search',0)) && dayOK(b.searchDay) && b.searchDay>a.get('searchDay',-1) && b.get('sequenceDay',-1)==a.get('sequenceDay',-1)) ||
-       (y>0 && x==0 && b.sequence==nextPoint(a.get('sequence',0)) && dayOK(b.sequenceDay) && b.sequenceDay>a.get('sequenceDay',-1) && b.get('searchDay',-1)==a.get('searchDay',-1)));
-     }
      allow get: if participant();
-     allow create: if activeAfter(uid,child) && linked(uid,child) && advance({},request.resource.data);
-     allow update: if activeAfter(uid,child) && linked(uid,child) && advance(resource.data,request.resource.data);
+     allow create, update: if activeAfter(uid,child) && linked(uid,child) && miniStep(request.resource.data.diff(miniBefore()).affectedKeys().hasAny(['searchMatch'])?'search':'sequence');
+    }
+    match /game/{miniId} {
+     function roundOK(d){
+      return d.keys().hasOnly(['game','match','day','level','wins','points','source','rewarded','claimSent','gift','at'])
+       && d.source in ['native','season'] && d.rewarded is bool && d.claimSent==false && d.gift is string && d.at==request.time
+       && miniId=='miniw_'+d.game+'_'+d.match && miniStep(d.game)
+       && (d.wins<3 || getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/$('minilevel_'+d.game+'_'+string(d.day))).data.match==d.match);
+     }
+     function levelOK(d){
+      let receipt=getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/$('miniw_'+d.game+'_'+d.match)).data;
+      return d.keys().hasOnly(['game','day','level','match','source','at']) && d.at==request.time
+       && miniId=='minilevel_'+d.game+'_'+string(d.day) && miniStep(d.game) && miniAfter()[d.game+'Wins']==3
+       && d.level==receipt.level && d.source==receipt.source;
+     }
+     allow get: if miniId.matches('^mini(w|level)_(search|sequence)_[a-f0-9]{1,32}$') && participant();
+     allow create: if activeAfter(uid,child) && linked(uid,child) && (
+      (miniId.matches('^miniw_(search|sequence)_[a-f0-9]{32}$') && roundOK(request.resource.data)) ||
+      (miniId.matches('^minilevel_(search|sequence)_[0-9]+$') && levelOK(request.resource.data)));
     }
     match /game/rewards {
      function value(n){return n is int && n>=0 && n<=999;}
@@ -475,7 +552,7 @@ service cloud.firestore {
     }
     match /game/wallet {
      function valid(d){
-      return d.keys().hasOnly(['coins','xp','owned','food','energyFood','day','wins','item','journey']) && d.coins is int && d.coins>=0
+      return d.keys().hasOnly(['coins','xp','owned','food','energyFood','day','wins','item','journey','arcade']) && d.coins is int && d.coins>=0
        && d.xp is int && d.xp>=0 && d.owned is list && d.get('food',0) is int && d.get('food',0)>=0
        && d.get('energyFood',0) is int && d.get('energyFood',0)>=0 && d.get('day',-1) is int && d.get('wins',[]) is list && d.get('wins',[]).size()<=5;
      }
@@ -524,17 +601,17 @@ service cloud.firestore {
       return day>=last && request.time.toMillis()>=day*86400000+10800000
        && request.time.toMillis()<(day+1)*86400000+10800000
        && wins.size()==old.size()+1 && wins==old.concat([key]) && !(key in old) && wins.size()<=2 && wins.size()<=cfg.get("limit",2)
-       && key in ['0','5'] && b.owned==a.owned && b.get('food',0)==a.get('food',0)
+       && key in ['0','5'] && getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/$('minilevel_'+(key=='0'?'search':'sequence')+'_'+string(day))).data.at==request.time && getAfter(/databases/$(database)/documents/families/$(uid)/profiles/$(child)/game/$('minilevel_'+(key=='0'?'search':'sequence')+'_'+string(day))).data.source=='native' && b.owned==a.owned && b.get('food',0)==a.get('food',0)
        && b.get('energyFood',0)==a.get('energyFood',0) && c+x>0 && b.coins==a.coins+c && b.xp==a.xp+x;
      }
      allow get: if participant();
      allow create: if activeAfter(uid,child) && valid(request.resource.data) && (manager(uid) ||
-        (linked(uid,child) && (request.resource.data.get('journey','')!=''?journeyPayout({},request.resource.data):award({'coins':0,'xp':0,'owned':[]},request.resource.data))));
+        (linked(uid,child) && (request.resource.data.get('arcade','')!=''?seasonPayout({},request.resource.data):(request.resource.data.get('journey','')!=''?journeyPayout({},request.resource.data):award({'coins':0,'xp':0,'owned':[]},request.resource.data)))));
      allow update: if activeAfter(uid,child) && valid(request.resource.data)
        && (!('energyFood' in resource.data) || 'energyFood' in request.resource.data)
        && (!('food' in resource.data) || request.resource.data.keys().hasAll(['food','wins','day']))
        && (manager(uid) || (linked(uid,child) && (
-         request.resource.data.get('journey','')!='' ? journeyPayout(resource.data,request.resource.data) :
+         request.resource.data.get('arcade','')!='' ? seasonPayout(resource.data,request.resource.data) : request.resource.data.get('journey','')!='' ? journeyPayout(resource.data,request.resource.data) :
          (request.resource.data.get('item','')!='' ? dynamicTrade(resource.data,request.resource.data) :
           (award(resource.data,request.resource.data) || trade(resource.data,request.resource.data))))));
     }

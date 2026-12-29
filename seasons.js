@@ -102,7 +102,7 @@ function seasonContent(key,d){
  }
  if(key==='arcade'){
   h+='<p>Três vitórias completam um nível. Até um nível por dia em cada jogo. O presente definido nesta temporada é entregue automaticamente após 10 a 31 dias concluídos, conforme a meta.</p>'+sb('+ Adicionar minijogo','arcade',-1,'primary');
-  (d.arcade?.games||[]).forEach((v,i)=>h+=seasonEntry(v.title,v.goal+' dias concluídos · '+(game.labels[v.reward]||'Sem presente')+' · '+v.coins+' moedas / '+v.xp+' XP por dia',sb('Editar','arcade',i)+sb('Remover','remove-arcade',i)));
+  (d.arcade?.games||[]).forEach((v,i)=>h+=seasonEntry(v.title,v.goal+' dias concluídos · '+(game.labels[v.reward]||'Sem presente')+' · '+v.coins+' moedas / '+v.xp+' XP por dia',(v.id==='search'?sb('Editar palavras','words',i,'primary'):'')+sb('Editar jogo','arcade',i)+sb('Remover','remove-arcade',i)));
   if(!d.arcade?.games?.length)h+='<p class=season-empty>Nenhum minijogo cadastrado.</p>';
   h+='<details class=season-technical><summary>Manutenção de jogos antigos</summary><p>Use apenas para atualizar os jogos antigos de dezembro de 2026 ou janeiro de 2027 para dez níveis. A operação altera os jogos já publicados, separadamente deste rascunho.</p>'+b('Atualizar jogos para 10 níveis','season-v2')+'</details>';
  }
@@ -215,6 +215,7 @@ async function seasonArcade(i){
  html+='<details class=season-technical><summary>Detalhes técnicos e endereço do arquivo</summary>'+input('Identificador permanente','sa-id',v.id,'text',old?'readonly':'')+input('Caminho do HTML no site','sa-path',v.path)+input('Verificação SHA-256 do HTML','sa-sha',v.sha256)+'</details>';
  modal(old?'Editar minijogo':'Adicionar minijogo',html,'Guardar no rascunho',()=>{
   const next={id:val('sa-id'),title:val('sa-title'),release:val('sa-release'),goal:num('sa-goal'),reward:val('sa-reward'),coins:num('sa-coins'),xp:num('sa-xp'),path:val('sa-path'),sha256:val('sa-sha')};
+  if(old?.words&&next.id==='search')next.words=old.words;
   const data=clone(seasonWork.data);data.arcade??={schema:1,month,title:data.title,games:[]};data.arcade.title=data.title;
   check(['search','sequence'].includes(next.id),'Use search ou sequence para compartilhar a progressão do minijogo.');data.arcade.games[i<0?data.arcade.games.length:i]=next;validateSeason(data,month);seasonWork.data=data;seasonBack();
  });
@@ -294,7 +295,7 @@ document.addEventListener('click',async e=>{
    // Cancel the deferred workspace repaint while the fitting dialog is open.
    fitting(key,false);
   }
-  else if(op==='skill')seasonSkill(i);else if(op==='hint')seasonHint(i);else if(op==='boost')seasonBoost(i);else if(op==='arcade')await seasonArcade(i);else if(op==='generate')await generateSeasonGame();
+  else if(op==='skill')seasonSkill(i);else if(op==='hint')seasonHint(i);else if(op==='boost')seasonBoost(i);else if(op==='words')await editSeasonWords(i);else if(op==='arcade')await seasonArcade(i);else if(op==='generate')await generateSeasonGame();
   else if(op==='export'){seasonExport();note('Rascunho exportado.');}
   else if(op.startsWith('remove-')){
    if(!confirm('Remover do rascunho?'))return;
