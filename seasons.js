@@ -101,8 +101,8 @@ function seasonContent(key,d){
   if(!d.boosts.length)h+='<p class=season-empty>Nenhum bônus de acessório cadastrado.</p>';
  }
  if(key==='arcade'){
-  h+='<p>Uma conclusão aprovada por jogo a cada dia. O presente exige de 10 a 31 dias aprovados.</p>'+sb('+ Adicionar minijogo','arcade',-1,'primary');
-  (d.arcade?.games||[]).forEach((v,i)=>h+=seasonEntry(v.title,v.goal+' dias aprovados · '+(game.labels[v.reward]||'Sem presente')+' · '+v.coins+' moedas / '+v.xp+' XP por dia',sb('Editar','arcade',i)+sb('Remover','remove-arcade',i)));
+  h+='<p>Três vitórias completam um nível. Até um nível por dia em cada jogo. O presente definido nesta temporada é entregue automaticamente após 10 a 31 dias concluídos, conforme a meta.</p>'+sb('+ Adicionar minijogo','arcade',-1,'primary');
+  (d.arcade?.games||[]).forEach((v,i)=>h+=seasonEntry(v.title,v.goal+' dias concluídos · '+(game.labels[v.reward]||'Sem presente')+' · '+v.coins+' moedas / '+v.xp+' XP por dia',sb('Editar','arcade',i)+sb('Remover','remove-arcade',i)));
   if(!d.arcade?.games?.length)h+='<p class=season-empty>Nenhum minijogo cadastrado.</p>';
   h+='<details class=season-technical><summary>Manutenção de jogos antigos</summary><p>Use apenas para atualizar os jogos antigos de dezembro de 2026 ou janeiro de 2027 para dez níveis. A operação altera os jogos já publicados, separadamente deste rascunho.</p>'+b('Atualizar jogos para 10 níveis','season-v2')+'</details>';
  }
@@ -205,9 +205,9 @@ async function seasonSaveItem(id,m){
 }
 async function seasonArcade(i){
  const games=seasonWork.data.arcade?.games||[],old=games[i],month=seasonWork.month;
- const v=old||{id:'jogo_'+crypto.randomUUID().slice(0,8),title:'',path:'arcade/'+month+'/novo.html',sha256:'',release:month+'-01',goal:10,reward:'',coins:5,xp:5};
+ const v=old||{id:(games.some(g=>g.id==='search')?'sequence':'search'),title:'',path:'arcade/'+month+'/novo.html',sha256:'',release:month+'-01',goal:10,reward:'',coins:5,xp:5};
  let html=input('Nome do minijogo','sa-title',v.title)+input('Data de liberação','sa-release',v.release,'date');
- html+='<h3>Metas e recompensas</h3>'+input('Dias aprovados para ganhar o presente','sa-goal',Math.max(10,v.goal),'number','min="10" max="31"')+options('Presente ao cumprir a meta','sa-reward',itemOptions().filter(id=>!id||game.itemMeta[id]?.exclusive),itemOptions().filter(id=>!id||game.itemMeta[id]?.exclusive).map(id=>game.labels[id]||'Sem presente'),v.reward)+'<div class=row>'+input('Moedas por dia aprovado','sa-coins',v.coins||0,'number','min="0" max="50"')+input('XP por dia aprovado','sa-xp',v.xp||0,'number','min="0" max="50"')+'</div>';
+ html+='<h3>Metas e recompensas</h3>'+input('Dias concluídos para ganhar o presente','sa-goal',Math.max(10,v.goal),'number','min="10" max="31"')+options('Presente ao cumprir a meta','sa-reward',itemOptions().filter(id=>!id||game.itemMeta[id]?.exclusive),itemOptions().filter(id=>!id||game.itemMeta[id]?.exclusive).map(id=>game.labels[id]||'Sem presente'),v.reward)+'<div class=row>'+input('Moedas por dia concluído','sa-coins',v.coins||0,'number','min="0" max="50"')+input('XP por dia concluído','sa-xp',v.xp||0,'number','min="0" max="50"')+'</div>';
  html+='<h3>Conteúdo do jogo</h3>'+options('Como preparar o jogo','sa-source',['existing','model'],['Usar jogo existente','Criar com modelo'],'existing');
  html+='<div id=sa-existing><p>Selecione o arquivo HTML para calcular a verificação ou mantenha o arquivo já configurado.</p>'+file('Selecionar arquivo HTML','sa-html','text/html,.html')+'</div>';
  html+='<div id=sa-create>'+options('Modelo','sa-model',['search','sequence','numeric'],['Caça-palavras','Sequência de figuras','Sequência numérica'],'search')+'<div id=sa-words-group>'+area('Palavras (uma por linha; 3 a 8 letras)','sa-words',game.words.join('\n'))+'</div><div id=sa-symbols-group>'+input('Seis figuras, separadas por espaço','sa-symbols','🔺 🟡 🟪 🔷 ⭐ 🟢')+'</div>'+sb('Gerar e baixar jogo','generate')+'</div>';
@@ -216,7 +216,7 @@ async function seasonArcade(i){
  modal(old?'Editar minijogo':'Adicionar minijogo',html,'Guardar no rascunho',()=>{
   const next={id:val('sa-id'),title:val('sa-title'),release:val('sa-release'),goal:num('sa-goal'),reward:val('sa-reward'),coins:num('sa-coins'),xp:num('sa-xp'),path:val('sa-path'),sha256:val('sa-sha')};
   const data=clone(seasonWork.data);data.arcade??={schema:1,month,title:data.title,games:[]};data.arcade.title=data.title;
-  data.arcade.games[i<0?data.arcade.games.length:i]=next;validateSeason(data,month);seasonWork.data=data;seasonBack();
+  check(['search','sequence'].includes(next.id),'Use search ou sequence para compartilhar a progressão do minijogo.');data.arcade.games[i<0?data.arcade.games.length:i]=next;validateSeason(data,month);seasonWork.data=data;seasonBack();
  });
  const visibility=()=>{const model=val('sa-source')==='model';$('#sa-existing').hidden=model;$('#sa-create').hidden=!model;$('#sa-words-group').hidden=val('sa-model')!=='search';$('#sa-symbols-group').hidden=val('sa-model')!=='sequence';};
  $('#sa-source').onchange=visibility;$('#sa-model').onchange=visibility;visibility();seasonGameStatus();

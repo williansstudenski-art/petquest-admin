@@ -1,60 +1,14 @@
-PETQUEST ADMIN 1.6.3 — compatível com Android 0.7.3.2
-28/12/2026
+PETQUEST ADMIN 1.6.4
 
-CORREÇÃO DA CONCLUSÃO DO REINÍCIO
-Foi reproduzido no emulador um PERMISSION_DENIED na etapa final quando o
-perfil contém campos adicionais além do nome. A versão anterior substituía
-o documento por {name}, tentando apagar esses outros campos. As regras
-recusavam essa substituição, mesmo após o progresso já ter sido removido.
-A conclusão agora remove somente o campo deleting, com máscara de atualização
-e verificação da versão. Nome e outros campos de cadastro são preservados.
-A estrutura real da conta do usuário não foi acessada nesta execução.
+Preserva as correções do Admin 1.6.3 e atualiza os minijogos.
+- Presentes da temporada automáticos, conforme a meta cadastrada.
+- Três vitórias completam um nível; um nível por dia em cada jogo.
+- Metas e textos passam a usar dias concluídos, sem aprovação familiar.
+- HTMLs e hashes de referência atualizados. Use os IDs search e sequence.
 
-OUTROS AJUSTES
-- Se o perfil já está vazio e sem marca de reinício, confirma isso por leitura
-  sem fazer gravações. Útil após concluir o reinício pelo Android.
-- Uma limpeza interrompida com deleting=2 pode ser retomada pela revisão.
-- A verificação da limpeza ocorre antes de remover a marca de reinício.
-- Falhas informam a etapa exata e avisam sobre possível execução parcial.
-- Produtos padrão e itens aprovados de verão ficam protegidos e não aparecem
-  na lista de produtos de teste para retirada. Inclui as recompensas Medalha
-  do Sol Dourado e Prancha Mestre das Marés e os itens fixos de cuidado.
-- Após retirar um produto de teste, o painel mantém o carimbo correto de
-  versão do catálogo para a próxima publicação.
-
-REGRAS
-O arquivo firestore.rules é completo e mantém as regras da entrega 0.7.3.2,
-com uma adição: administradores autorizados podem listar temporadas para
-retirar referências a produtos de teste selecionados. Escritas no catálogo
-e temporadas continuam restritas ao administrador. A preparação da limpeza
-continua restrita ao titular verificado da família. As permissões de exclusão
-continuam dependendo da marca de limpeza no perfil.
-
-COMO ATUALIZAR
-1. No Firebase petquest-fd661, Firestore Database > Regras, publique o conteúdo
-   completo de firestore.rules desta entrega.
-2. Publique os arquivos desta pasta na raiz do repositório petquest-admin,
-   preservando outros arquivos existentes. Inclua index.html, seasons.js,
-   seasons.css, hint-credits.js, journey.js, summer.js, visual/, conteudo/ e
-   arcade/. Recarregue com Ctrl+F5 e confira o rodapé Admin 1.6.3.
-3. Não é necessário reinstalar o Android para esta correção.
-4. Se o reinício já foi concluído pelo aplicativo, não é necessário repeti-lo.
-   Se houver reinício pendente, abra a revisão atualizada e confira as contagens
-   antes de confirmar a retomada. Não selecione produtos para retirada se
-   pretende apenas limpar o progresso da criança.
-
-VALIDAÇÃO
-Teste integrado real entre o JavaScript do painel e o emulador Firestore,
-com contas e dados fictícios, em seis cenários:
-- Reinício completo de perfil simples, com 10 seções, 2 celulares e 7 convites.
-- Perfil com campo adicional, preservando esse campo até o final.
-- Perfil vazio: conclusão sem gravações.
-- Retomada de reinício previamente marcado com deleting=2.
-- Retirada de produto de teste e desativação da sua conquista, preservando
-  os itens aprovados e atualizando o carimbo do catálogo.
-- Falha simulada na etapa final e retomada bem-sucedida, preservando cadastro.
-384 verificações de regras passaram, incluindo negação de listagem de
- temporadas a contas sem autorização e concorrência entre aparelhos.
-Regressões de missões, pacote de verão, acesso web e tratamento de erros
-passaram. Android e login Android não foram alterados nesta entrega.
-Não houve acesso à conta real, limpeza real ou publicação remota.
+Publique o conteúdo desta pasta no repositório petquest-admin.
+Publique também as regras Firestore da versão 0.7.3.4 e instale o app atualizado.
+Após enviar os HTMLs, revise/publice o manifesto da temporada com os novos hashes.
+O pacote de janeiro continua definindo medalha do sol e prancha das marés como
+presentes dos respectivos minijogos, com meta de dez dias concluídos.
+Nenhuma publicação remota foi feita na preparação deste arquivo.

@@ -1,0 +1,6 @@
+Teste local opcional, sem acesso à conta real.
+Requer Python, Playwright, Chromium, JDK e emulador Firestore.
+Defina JAVA_HOME, FIRESTORE_JAR e CHROMIUM_PATH e execute:
+python validacao/reset_emulator_e2e.py
+Usa exclusivamente localhost:8877 e o projeto fictício demo-petquest.
+As chamadas do navegador ao Firestore são interceptadas e encaminhadas ao emulador.
