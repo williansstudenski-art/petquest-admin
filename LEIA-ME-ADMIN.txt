@@ -1,18 +1,10 @@
-PetQuest 0.7.3.5 (77) • Admin 1.6.5
+PetQuest Android 0.7.3.6 (78) • Admin 1.6.6
 
-Atualização
-1. Use as regras Firestore desta entrega no projeto PetQuest. As versões incluídas no painel, no projeto e no TXT são idênticas. Se houver alterações próprias em produção, concilie-as antes de publicar. As versões anteriores a 0.7.3.4 usam um formato de gravação incompatível.
-2. Extraia a pasta do Android e execute ASSINAR_0.7.3.5.bat no Windows com a chave habitual. Instale o APK gerado sobre a versão atual nos aparelhos da criança e do responsável. Confira 0.7.3.5 em Sobre. Não é necessário zerar o perfil.
-3. Atualize o conteúdo do site petquest-admin incluindo minigames.js e seasons.js. Confira a versão 1.6.5.
+Atualize o site com o conteúdo completo do ZIP do painel, incluindo a pasta arcade, index.html, minigames.js e seasons.js. Após a atualização do GitHub Pages, recarregue com Ctrl+F5 e confira 1.6.6.
+Abra Temporadas > janeiro de 2027 > Minijogos e presentes > Editar palavras. Aplique a lista e use Revisar e publicar. Abra a temporada existente para preservar as configurações. Não é necessário recarregar o pacote de janeiro. Antes de atualizar o site, exporte rascunhos ainda não publicados e copie os valores pendentes.
+O editor abre imediatamente. Sem lista salva, começa com o banco do pacote e tenta ler o HTML verificado. Antes do envio o painel atualiza as referências divergentes apenas para versões reconhecidas do pacote. Se a verificação falhar, confira o envio completo da pasta arcade. As regras Firestore são as mesmas da versão 0.7.3.5.
 
-Uso
-• No aplicativo do responsável, selecione o perfil e abra Missões > Ver níveis dos minijogos ou Desafios. A prévia não pontua.
-• No painel, abra Minha família > Ver níveis dos minijogos. Atualizar níveis refaz a consulta. Os níveis também aparecem em Gerenciar perfis > Gerenciar.
-• No painel de administrador, abra Minijogos. Cole as palavras padrão, confira as inválidas, aplique ao rascunho e revise a publicação do catálogo. Listas com menos de 15 palavras são complementadas pelo app quando necessário.
-• Para a temporada, selecione o mês em Minijogos > Editar jogos e palavras. Use Editar palavras no caça-palavras já cadastrado. Aplique à temporada, revise e publique. Para os modelos PetQuest desta entrega, as mudanças de palavras dispensam gerar outro HTML. Use de 15 a 500 palavras diferentes de 3 a 8 letras. A lista só afeta o jogo daquele mês. HTML personalizado precisa usar a mesma variável words do modelo.
-• As três vitórias, o limite diário por jogo e os presentes automáticos continuam ativos.
+Extraia o ZIP do aplicativo e execute ASSINAR_0.7.3.6.bat no Windows com a chave permanente. Instale por cima da versão atual.
+Desafios mostra os cartões com nível, três marcadores, botão e andamento do presente. Os jogos ativos da temporada têm prioridade, com os jogos padrão acessíveis abaixo. O limite diário continua compartilhado entre as versões do mesmo jogo. A prática e a prévia não geram créditos.
 
-Diagnóstico e testes
-A foto mostra o layout antigo. Não foi possível determinar a versão instalada nem as regras publicadas. O Admin 1.6.4 incluía regras antigas. Falhas de salvamento na partida padrão agora mantêm um botão de nova tentativa e distinguem erros de permissão, autenticação e conexão.
-A compilação de teste e de distribuição e o lint vital passaram. O emulador Firestore passou em 34 verificações dos jogos e 133 de regressão. O teste no Chromium com dados simulados passou pela edição padrão e sazonal, níveis da família e alteração das palavras no nível 10. Foram concluídas 80 partidas de lógica HTML. Não houve publicação, instalação ou teste físico.
-No aparelho da criança, complete uma sequência, confirme 1/3, reabra o app e confira o mesmo nível no painel e no celular do responsável. Se falhar, registre o código mostrado na tela e a versão em Sobre.
+Validação local em Chromium com publicação simulada, referências antigas nos dois jogos, preservação de 5 moedas e 10 XP, edição de palavras e recusa de arquivo desconhecido. Compilação Android debug e release e lint vital concluídos. Sem publicação em produção ou teste em aparelho físico.

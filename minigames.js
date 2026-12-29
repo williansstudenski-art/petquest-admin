@@ -56,19 +56,27 @@ async function quickSeason(){
  seasonSection='arcade';seasonHome();$('#season-content').scrollIntoView({block:'start'})}
  catch(e){seasonActive=false;throw e}
 }
+const shippedGames={"arcade/2026-12/search.html":{"hashes":["0dbdc5d4cdea3dcbec2436e83cf84cbd4458861d676ceacd1a1b76861c022e22","ba5e4181b0e2f502cf2eab15ca73c22fced565d0f8dd67b6354e5b50a440110d"],"words":[]},"arcade/2026-12/sequence-v2.html":{"hashes":["e413024fc87de27efe47d85d317e808482329eaa884453e3e56bf5a02430297d","e826e7c6e6386b927046d557b6d221211b463b2f90adc1d7b7eb0b619437ec0e"],"words":[]},"arcade/2026-12/sequence.html":{"hashes":["d3be45efa6e1df83926dc77d8939502f4b280338607edcd9196805f0cc0ff816","058b80faa7da578980679cc278ee93543d686733c04d68cc0933bbf41941ac83"],"words":[]},"arcade/2026-12/search-v2.html":{"hashes":["3ebf7a90692be73ce9db5e1ba1cb8c000caac3bc9bd82e65894556f3de284161","3abc118684367e343d515c732a83d9e9ff922f77ace1fc423176d30e7a663a57"],"words":["GATO","PATO","COELHO","CAVALO","AMIGO","ESCOLA","LIVRO","FLORESTA","PLANETA","ESTRELA","JANELA","JARDIM","BANANA","LARANJA","PIPOCA","BOLINHA","NUVEM","CHUVA","OCEANO","PONTE","VIAGEM","FAMILIA","SAPATO","CADERNO","CANETA","PAPAGAIO","CACHORRO","MORANGO","ABACATE","RELOGIO","FUTEBOL","GIRAFA","RAPOSA","CORUJA","ABELHA","PANDA","TIGRE","LAGOA"]},"arcade/2027-01/search-verao.html":{"hashes":["ccc1618fe237ecdcc00b9ede63d564259f1bbe850b0da8b8947bc2d2b6eab771","1312331152022d9a1ac5d19099266d69c8fe737bf95383510c40bf8550b62a7a"],"words":["PRAIA","AREIA","ONDA","CONCHA","VERAO","CASTELO","COCO","SURFE","MAR","SOL","FAROL","ILHA","BARCO","BRISA","PEIXE","CORAL","CALOR","SOMBRA","TOALHA","SEREIA","BOLA","REMO","BAIA","PALMEIRA","CHINELO","LITORAL","CANGAS","MERGULHO","BANHO","PISCINA"]},"arcade/2027-01/search.html":{"hashes":["0dbdc5d4cdea3dcbec2436e83cf84cbd4458861d676ceacd1a1b76861c022e22","ba5e4181b0e2f502cf2eab15ca73c22fced565d0f8dd67b6354e5b50a440110d"],"words":[]},"arcade/2027-01/sequence-v2.html":{"hashes":["3e0c84326eee846556e1c5057de28636565fcf7885c0d457fb2e2e6aa7638c0d","378c50dba1d693a779d8aff62ed75401a47b90070b62c3fc3220e57a06b0bce0"],"words":[]},"arcade/2027-01/sequence.html":{"hashes":["653e934b54bc2e2acff6ab2436ac0979980f42f740eed57e7f245e52e02c9654","008917052d884c68f95812fa0ec6156aebe9d8c4fdd13f1bc37d54f5a1e3bdd3"],"words":[]},"arcade/2027-01/sequence-verao.html":{"hashes":["1691efc878a5029df48c56ab463e3d27b513af95cb1599250da0ed640c82aa3a","b48454c4b7b6ad632bf8ac900f75d31da110295e4b085e7c20aa6a945aaa3e6b"],"words":[]},"arcade/2027-01/search-v2.html":{"hashes":["3ebf7a90692be73ce9db5e1ba1cb8c000caac3bc9bd82e65894556f3de284161","3abc118684367e343d515c732a83d9e9ff922f77ace1fc423176d30e7a663a57"],"words":["GATO","PATO","COELHO","CAVALO","AMIGO","ESCOLA","LIVRO","FLORESTA","PLANETA","ESTRELA","JANELA","JARDIM","BANANA","LARANJA","PIPOCA","BOLINHA","NUVEM","CHUVA","OCEANO","PONTE","VIAGEM","FAMILIA","SAPATO","CADERNO","CANETA","PAPAGAIO","CACHORRO","MORANGO","ABACATE","RELOGIO","FUTEBOL","GIRAFA","RAPOSA","CORUJA","ABELHA","PANDA","TIGRE","LAGOA"]}};
 async function editSeasonWords(i){
- const work=seasonWork,g=work.data.arcade.games[i];let words=g.words;
- if(!words){
-  const res=await fetch(g.path,{cache:'no-store'});check(res.ok,'Não foi possível carregar o jogo. Confira o arquivo publicado.');
-  const bytes=await res.arrayBuffer();check(await shaHex(bytes)===g.sha256,'O arquivo do jogo mudou. Atualize a referência antes de editar.');
-  const src=new TextDecoder().decode(bytes),line=src.match(/const words=([^;]+);/)?.[1];
-  check(line,'Este jogo não utiliza o modelo de palavras do PetQuest.');
-  words=line.startsWith('[')?JSON.parse(line):line.match(/^'([A-Z ]+)'\.split\(' '\)$/)?.[1]?.split(' ');
-  check(Array.isArray(words),'Modelo de palavras incompatível.');
- }
- check(work===seasonWork&&session===work.s,'Reabra o mês selecionado.');
- modal('Palavras · '+g.title,bankTools('season-bank',words)+'<p>Use pelo menos 15 palavras. Revise e publique a temporada para atualizar o app 0.7.3.5 ou posterior.</p>','Aplicar à temporada',()=>{
-  const bank=checkedBank(val('season-bank'),15);g.words=bank;seasonBack();
+ const work=seasonWork,g=work.data.arcade.games[i];
+ const initial=g.words||shippedGames[g.path]?.words||[];
+ modal('Palavras · '+g.title,bankTools('season-bank',initial)+'<p id="word-note" role="status"></p><p>Use pelo menos 15 palavras. Depois de aplicar, revise e publique a temporada.</p>','Aplicar à temporada',()=>{
+  check(work===seasonWork&&session===work.s,'Reabra o mês selecionado.');
+  g.words=checkedBank(val('season-bank'),15);seasonBack();
  });
  bankStats('season-bank');
+ if(g.words)return;
+ const el=$('#season-bank'),message=$('#word-note'),original=el.value;
+ message.textContent='Conferindo a lista do jogo publicado…';
+ try{
+  const res=await fetch(g.path,{cache:'no-store',redirect:'error'});check(res.ok,'Arquivo indisponível.');
+  const bytes=await res.arrayBuffer(),hash=await shaHex(bytes);
+  check(hash===g.sha256||shippedGames[g.path]?.hashes.includes(hash),'O arquivo publicado não foi reconhecido.');
+  const line=new TextDecoder().decode(bytes).match(/const words=([^;]+);/)?.[1];
+  const words=line?.startsWith('[')?JSON.parse(line):line?.match(/^'([A-Z ]+)'\.split\(' '\)$/)?.[1]?.split(' ');
+  check(Array.isArray(words),'Lista do jogo indisponível.');
+  if(!el.isConnected)return;
+  if(el.value===original){el.value=words.join('\n');bankStats('season-bank')}
+  message.textContent=hash===g.sha256?'':'Versão do pacote reconhecida. A referência será atualizada na publicação.';
+ }catch(e){message.textContent=e.message+(initial.length?' Lista inicial do pacote disponível para edição.':' Cole a lista desejada.')+' A publicação exige um arquivo verificado.'}
 }

@@ -127,17 +127,19 @@ function seasonReview(){
   const names={itemMeta:'Regras dos itens',placements:'Encaixes',labels:'Nomes',prices:'Preços',images:'Imagens',animals:'Pets',ideas:'Missões',prizes:'Prêmios',bonus:'XP da comida',words:'Palavras dos jogos',phrases:'Frases',searchOffset:'Dificuldade do caça-palavras',sequenceOffset:'Dificuldade da sequência'};
   h+='<p class=steps>O catálogo geral também será publicado: '+esc(cat.map(k=>names[k]||k).join(', '))+'. Isso inclui alterações feitas em outras áreas do painel.</p>';
  }
- h+='<p class=steps>'+(w.s?'Ao publicar, o conteúdo será enviado a '+esc(w.s.project)+' para todos os perfis. Os arquivos dos minijogos serão verificados antes do envio.':'Demonstração: será baixado um arquivo com o rascunho. Nenhum conteúdo será publicado.')+'</p>';
+ h+='<p class=steps>'+(w.s?'Ao publicar, o conteúdo será enviado a '+esc(w.s.project)+' para todos os perfis. Os jogos serão verificados. Referências antigas serão atualizadas somente para arquivos reconhecidos deste pacote.':'Demonstração: será baixado um arquivo com o rascunho. Nenhum conteúdo será publicado.')+'</p>';
  modal('Revisar temporada',h,w.s?'Publicar temporada e catálogo':'Exportar rascunho',async()=>{
   check(seasonWork===w&&session===w.s,'A conexão ou a temporada mudou. Reabra a revisão.');
   if(!w.s){seasonExport();note('Rascunho exportado.');return;}
-  for(const g of d.arcade?.games||[])await verifySeasonGame(g);
+  const verified=clone(d);
+  for(const g of verified.arcade?.games||[])g.sha256=await verifySeasonGame(g,true);
+  check(seasonWork===w&&session===w.s,'Reabra a temporada.');
   const catOld=times.game?{updateTime:times.game}:null;
-  const writes=[writeDoc(w.s,'public/game',game,catOld),writeDoc(w.s,'seasons/'+w.month,d,w.doc)];
+  const writes=[writeDoc(w.s,'public/game',game,catOld),writeDoc(w.s,'seasons/'+w.month,verified,w.doc)];
   if(w.pendingJourney)writes.push(writeDoc(w.s,'journey/'+w.pendingJourney.id,w.pendingJourney.data,w.pendingJourney.doc));
   const result=await commit(w.s,writes);
   times.game=result.writeResults[0].updateTime;baseline.game=clone(game);
-  w.doc={fields:encode(d).mapValue.fields,updateTime:result.writeResults[1].updateTime};w.original=clone(d);
+  w.data=verified;w.doc={fields:encode(verified).mapValue.fields,updateTime:result.writeResults[1].updateTime};w.original=clone(verified);
   if(w.pendingJourney){
    const x=w.pendingJourney;x.doc={name:'projects/'+w.s.project+'/databases/(default)/documents/journey/'+x.id,updateTime:result.writeResults[2].updateTime};
    if(journeyWork?.s===w.s)for(const list of [journeyWork.rows,journeyWork.original]){const i=list.findIndex(y=>y.id===x.id);if(i<0)list.push(clone(x));else list[i]=clone(x);}
@@ -307,7 +309,7 @@ document.addEventListener('click',async e=>{
   }else if(op==='up-hint'||op==='down-hint'){
    const a=seasonWork.data.hints,j=i+(op==='up-hint'?-1:1);if(j>=0&&j<a.length)[a[i],a[j]]=[a[j],a[i]];seasonHome();
   }
- }catch(err){const el=$('#error')||$('#season-error');if(el)el.textContent=err.message;else note(err.message);}
+ }catch(err){const el=dlg.open?$('#error'):$('#season-error');if(el){el.textContent=err.message;el.scrollIntoView({block:'center'})}else note(err.message);}
  finally{button.disabled=false;}
 });
 const seasonBeforeUnload=window.onbeforeunload;
